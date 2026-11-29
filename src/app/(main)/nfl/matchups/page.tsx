@@ -3,10 +3,10 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import { ALLOWED_COLUMNS as COLUMNS, POSITIONS, loadPositionAllowed, type AllowedKey, type Position } from "@/nfl/position-allowed";
+import { ALLOWED_COLUMNS, POSITION_STATS, POSITIONS, STAT_COLUMNS, loadPositionAllowed, type AllowedKey, type Position } from "@/nfl/position-allowed";
 
 const fmt = (key: AllowedKey, v: number | null) =>
-  v == null ? "—" : key === "games" ? v.toFixed(0) : key === "vs_avg" ? `${v > 0 ? "+" : ""}${v.toFixed(1)}` : v.toFixed(1);
+  v == null ? "—" : key === "games" ? v.toFixed(0) : key === "vs_avg" ? `${v > 0 ? "+" : ""}${v.toFixed(1)}` : v.toFixed(/tds|interceptions/.test(key) ? 2 : 1);
 
 export default async function MatchupsPage({
   searchParams,
@@ -15,6 +15,7 @@ export default async function MatchupsPage({
 }) {
   const params = await searchParams;
   const pos: Position = POSITIONS.find((p) => p === params.pos) ?? "WR";
+  const COLUMNS = [...ALLOWED_COLUMNS, ...STAT_COLUMNS.filter(([k]) => POSITION_STATS[pos].includes(k))];
   const sort: AllowedKey = COLUMNS.find(([k]) => k === params.sort)?.[0] ?? "vs_avg";
   const dir = params.dir === "asc" ? "asc" : "desc";
 
@@ -62,7 +63,8 @@ export default async function MatchupsPage({
           <div className="border-b border-border px-4 py-3 text-xs text-muted-foreground">
             PPR fantasy points all {pos}s combined scored per game against each defense this regular season. vs avg = how
             many points per game those same players scored above (+) or below (−) their own averages in their other
-            games, so a defense that faced weak {pos}s isn&apos;t flattered. Faces = the offense it plays next. Data from{" "}
+            games, so a defense that faced weak {pos}s isn&apos;t flattered. The stat columns are per game too, all {pos}s
+            combined. Faces = the offense it plays next. Data from{" "}
             <a href="https://github.com/nflverse/nflverse-data" target="_blank" rel="noreferrer" className="underline hover:text-foreground">
               nflverse
             </a>

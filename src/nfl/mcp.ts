@@ -5,7 +5,7 @@ import { PRESETS, type Preset, loadDstDoc } from "./dst";
 import { loadCoverage } from "./coverage";
 import { loadReceivers } from "./receivers";
 import { loadRushers } from "./rushing";
-import { POSITIONS, type Position, loadPositionAllowed } from "./position-allowed";
+import { POSITION_STATS, POSITIONS, STAT_COLUMNS, type Position, loadPositionAllowed } from "./position-allowed";
 
 const json = (data: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(data) }] });
 const matches = (name: string, query?: string) => !query || name.toLowerCase().includes(query.toLowerCase());
@@ -118,6 +118,9 @@ export function createNflMcpServer() {
         "PPR fantasy points each defense allows to QBs, RBs, WRs and TEs this regular season (nflverse), one row per defense per position, alphabetical by team. " +
         "ppg = points/game the whole position group scored vs that defense, ppg_l3 = same over its last 3 games, games = sample size. " +
         "vs_avg = per game, points those same players scored above (+) or below (-) their own averages in their other games (adjusts for the quality of players faced; positive = soft matchup). " +
+        "Per-game raw stats the position group (all players combined) put up vs that defense, only those relevant to the position: " +
+        "QB attempts, completions, passing_yards, passing_tds, passing_interceptions, carries, rushing_yards, rushing_tds; " +
+        "RB carries, rushing_yards, rushing_tds, targets, receptions, receiving_yards, receiving_tds; WR/TE targets, receptions, receiving_yards, receiving_tds. " +
         "next_opp = the offense the defense faces next (nflverse code, '@' = defense is away, BYE on bye).",
       inputSchema: {
         position: z.enum(POSITIONS as unknown as [Position, ...Position[]]).optional().describe("QB, RB, WR or TE; omit for all"),
@@ -129,6 +132,11 @@ export function createNflMcpServer() {
       json(
         (await loadPositionAllowed())
           .filter((r) => (!position || r.position === position) && (!team || r.team === team.toUpperCase()))
+          .map((r) => {
+            // Drop stats that don't apply to the position (e.g. passing yards allowed to WRs).
+            const drop = STAT_COLUMNS.map(([k]) => k).filter((k) => !POSITION_STATS[r.position].includes(k));
+            return Object.fromEntries(Object.entries(r).filter(([k]) => !(drop as string[]).includes(k))) as typeof r;
+          })
           .sort((a, b) => a.team.localeCompare(b.team) || POSITIONS.indexOf(a.position) - POSITIONS.indexOf(b.position)),
       ),
   );
