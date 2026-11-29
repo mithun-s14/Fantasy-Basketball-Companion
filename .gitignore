@@ -13,3 +13,5 @@ tsconfig.tsbuildinfo
 dist/
 docs
 nfl/dst-streamer/STATUS.md
+.agents
+skills-lock.json
