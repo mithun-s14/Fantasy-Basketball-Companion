@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { config } from "dotenv";
+import { buildPositionAllowed } from "./position-allowed";
 import { mergeRushDefense, parseRushDefense, parseRushers, RUSH_DEFENSE_URL, RUSHERS_URL } from "./rushing";
 import { buildUsage, nextGames, DEFENSE_URL, NFLVERSE, normName, parseCsv, parseDefenseAlignment, parseReceivers, RECEIVERS_URL, USAGE_COLUMNS } from "./receivers";
 
@@ -62,9 +63,9 @@ async function main() {
 
   // Replace each whole table so players who fall off Razzball's list don't linger.
   const supabase = createClient(supabaseUrl, supabaseKey);
-  const replace = async (table: string, data: object[]) => {
+  const replace = async (table: string, data: object[], onConflict = "player") => {
     const scraped_at = new Date().toISOString();
-    const { error } = await supabase.from(table).upsert(data.map((r) => ({ ...r, scraped_at })), { onConflict: "player" });
+    const { error } = await supabase.from(table).upsert(data.map((r) => ({ ...r, scraped_at })), { onConflict });
     if (error) throw error;
     const { error: delError } = await supabase.from(table).delete().lt("scraped_at", scraped_at);
     if (delError) throw delError;
@@ -72,6 +73,7 @@ async function main() {
   };
   await replace("nfl_receiver_alignment", merged);
   await replace("nfl_rb_zone_gap", mergeRushDefense(rushers, rushDefense, nextGames(games, season)));
+  await replace("nfl_position_allowed", buildPositionAllowed(stats, nextGames(games, season)), "team,position");
 }
 
 main().catch((err) => {

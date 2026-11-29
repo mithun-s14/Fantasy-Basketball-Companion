@@ -5,6 +5,7 @@ import { PRESETS, type Preset, loadDstDoc } from "./dst";
 import { loadCoverage } from "./coverage";
 import { loadReceivers } from "./receivers";
 import { loadRushers } from "./rushing";
+import { POSITIONS, type Position, loadPositionAllowed } from "./position-allowed";
 
 const json = (data: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(data) }] });
 const matches = (name: string, query?: string) => !query || name.toLowerCase().includes(query.toLowerCase());
@@ -108,6 +109,28 @@ export function createNflMcpServer() {
       annotations: readOnly,
     },
     async ({ player, team }) => json(byPlayer(await loadRushers(), player, team)),
+  );
+
+  server.registerTool(
+    "get_position_allowed",
+    {
+      description:
+        "PPR fantasy points each defense allows to QBs, RBs, WRs and TEs this regular season (nflverse), one row per defense per position, alphabetical by team. " +
+        "ppg = points/game the whole position group scored vs that defense, ppg_l3 = same over its last 3 games, games = sample size. " +
+        "vs_avg = per game, points those same players scored above (+) or below (-) their own averages in their other games (adjusts for the quality of players faced; positive = soft matchup). " +
+        "next_opp = the offense the defense faces next (nflverse code, '@' = defense is away, BYE on bye).",
+      inputSchema: {
+        position: z.enum(POSITIONS as unknown as [Position, ...Position[]]).optional().describe("QB, RB, WR or TE; omit for all"),
+        team: z.string().optional().describe("Defense by nflverse team code, e.g. 'BAL', 'LA' (Rams)"),
+      },
+      annotations: readOnly,
+    },
+    async ({ position, team }) =>
+      json(
+        (await loadPositionAllowed())
+          .filter((r) => (!position || r.position === position) && (!team || r.team === team.toUpperCase()))
+          .sort((a, b) => a.team.localeCompare(b.team) || POSITIONS.indexOf(a.position) - POSITIONS.indexOf(b.position)),
+      ),
   );
 
   return server;

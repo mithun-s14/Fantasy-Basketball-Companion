@@ -28,6 +28,11 @@ const TOOLS = [
     args: "player (name substring), team (e.g. DAL)",
     desc: "RB zone vs gap rush attempts and this week's opponent's zone/gap rush yards allowed per game.",
   },
+  {
+    name: "get_position_allowed",
+    args: "position (QB | RB | WR | TE), team (e.g. BAL)",
+    desc: "PPR points each defense allows to each position per game, last 3 games, and how far above or below those players' own averages.",
+  },
 ];
 
 const PROMPTS = [
@@ -36,6 +41,7 @@ const PROMPTS = [
   "Which defenses play the most man coverage?",
   "Which slot receivers face defenses that give up the most to the slot this week?",
   "Which gap-heavy running backs face a weak gap run defense?",
+  "Which defenses let tight ends score the most above their average?",
 ];
 
 const card = "rounded-lg border border-border bg-card p-5";
