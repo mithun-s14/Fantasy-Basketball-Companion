@@ -20,6 +20,6 @@ test.describe("Navigation", () => {
 
   test("/analyzer loads", async ({ page }) => {
     await page.goto("/analyzer");
-    await expect(page.getByText(/schedule analyzer/i).first()).toBeVisible();
+    await expect(page.getByRole("main").getByText(/start date/i).first()).toBeVisible();
   });
 });
