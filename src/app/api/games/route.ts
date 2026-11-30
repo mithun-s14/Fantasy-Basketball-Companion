@@ -32,21 +32,13 @@ export async function GET(request: NextRequest) {
   try {
     const supabase = createServerSupabaseClient();
 
-    const { data: homeGames, error: homeError } = await supabase
+    const { data: games, error } = await supabase
       .from("games")
-      .select("home_team")
+      .select("game_date, home_team, away_team")
       .gte("game_date", start)
       .lte("game_date", end);
 
-    if (homeError) throw homeError;
-
-    const { data: awayGames, error: awayError } = await supabase
-      .from("games")
-      .select("away_team")
-      .gte("game_date", start)
-      .lte("game_date", end);
-
-    if (awayError) throw awayError;
+    if (error) throw error;
 
     // Initialize all teams to 0
     const gameCounts: Record<string, number> = {};
@@ -55,22 +47,15 @@ export async function GET(request: NextRequest) {
     });
 
     const validTeams = new Set(NBA_TEAMS);
-    for (const row of homeGames) {
-      if (validTeams.has(row.home_team)) {
-        gameCounts[row.home_team] = (gameCounts[row.home_team] || 0) + 1;
-      }
+    for (const { home_team, away_team } of games) {
+      if (validTeams.has(home_team)) gameCounts[home_team]++;
+      if (validTeams.has(away_team)) gameCounts[away_team]++;
     }
-    for (const row of awayGames) {
-      if (validTeams.has(row.away_team)) {
-        gameCounts[row.away_team] = (gameCounts[row.away_team] || 0) + 1;
-      }
-    }
-
-    const totalGames = homeGames.length;
 
     return NextResponse.json({
       gameCounts,
-      totalGames,
+      games,
+      totalGames: games.length,
       dateRange: { start, end },
     });
   } catch (err) {

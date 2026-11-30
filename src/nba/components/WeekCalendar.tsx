@@ -1,0 +1,102 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { addDays, format, isSameDay, startOfWeek } from "date-fns";
+import { Loader2 } from "lucide-react";
+import type { Game } from "@/nba/types";
+
+/** "Boston Celtics" -> "Celtics". Portland is the only two-word nickname. */
+const nickname = (team: string) =>
+  team.endsWith("Trail Blazers") ? "Trail Blazers" : team.slice(team.lastIndexOf(" ") + 1);
+
+/** Every game of the current Monday-Sunday week, independent of the page's date range. */
+export function WeekCalendar({ selectedTeams }: { selectedTeams: Set<string> }) {
+  // Set together in the effect so the server never renders dates in its own timezone.
+  const [week, setWeek] = useState<{ today: Date; days: Date[]; games: Game[] } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const today = new Date();
+    const monday = startOfWeek(today, { weekStartsOn: 1 });
+    const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+
+    fetch(`/api/games?start=${format(days[0], "yyyy-MM-dd")}&end=${format(days[6], "yyyy-MM-dd")}`, {
+      signal: controller.signal,
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to fetch this week's games");
+        return res.json();
+      })
+      .then((data) => setWeek({ today, days, games: data.games }))
+      .catch((err) => {
+        if (err.name !== "AbortError") setError(err.message);
+      });
+
+    return () => controller.abort();
+  }, []);
+
+  return (
+    <section className="overflow-hidden rounded-lg border border-border bg-card">
+      <div className="border-b border-border px-4 py-3">
+        <h2 className="text-sm font-semibold">This week</h2>
+        {week && (
+          <p className="text-xs text-muted-foreground">
+            {format(week.days[0], "MMM d")} – {format(week.days[6], "MMM d, yyyy")}
+          </p>
+        )}
+      </div>
+
+      {error ? (
+        <p role="alert" className="p-4 text-sm text-destructive">{error}</p>
+      ) : !week ? (
+        <div className="flex justify-center py-10">
+          <Loader2 className="h-6 w-6 animate-spin text-primary" aria-label="Loading this week's games" />
+        </div>
+      ) : (
+        <ol className="grid gap-px bg-border md:grid-cols-4 xl:grid-cols-7">
+          {week.days.map((day) => {
+            const date = format(day, "yyyy-MM-dd");
+            const games = week.games.filter(
+              (g) => g.game_date === date && (selectedTeams.has(g.home_team) || selectedTeams.has(g.away_team)),
+            );
+            const isToday = isSameDay(day, week.today);
+            return (
+              <li key={date} aria-current={isToday ? "date" : undefined} className="min-w-0 bg-card p-3">
+                <div className="mb-2 flex items-baseline justify-between gap-2">
+                  <h3 className={`text-sm font-semibold ${isToday ? "text-primary" : ""}`}>
+                    {format(day, "EEE d")}
+                    {isToday && <span className="ml-1.5 text-xs font-medium">Today</span>}
+                  </h3>
+                  <span className="text-xs tabular-nums text-muted-foreground">
+                    {games.length} {games.length === 1 ? "game" : "games"}
+                  </span>
+                </div>
+                {games.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">No games</p>
+                ) : (
+                  <ul className="grid grid-cols-2 gap-1.5 md:grid-cols-1">
+                    {games.map((g) => (
+                      <li
+                        key={g.away_team + g.home_team}
+                        title={`${g.away_team} @ ${g.home_team}`}
+                        className="rounded-md bg-secondary px-2 py-1 text-xs"
+                      >
+                        {[g.away_team, g.home_team].map((team, i) => (
+                          <p key={team} className={selectedTeams.has(team) ? "font-medium" : "text-muted-foreground"}>
+                            {i === 1 && <span className="text-muted-foreground">@ </span>}
+                            {nickname(team)}
+                          </p>
+                        ))}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </section>
+  );
+}

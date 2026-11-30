@@ -1,3 +1,9 @@
+export interface Game {
+  game_date: string; // YYYY-MM-DD
+  home_team: string;
+  away_team: string;
+}
+
 export interface RosterPlayer {
   id: string;          // UUID
   player_name: string;

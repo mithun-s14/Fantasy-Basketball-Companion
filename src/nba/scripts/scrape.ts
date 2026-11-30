@@ -1,12 +1,16 @@
 import * as cheerio from "cheerio";
 import { createClient } from "@supabase/supabase-js";
 import { config } from "dotenv";
+import { bbrefSeasonYear, currentSeason } from "../constants";
+import { MAX_STALE_GAMES, staleGames } from "../schedule-sync";
 
 // Load .env.local for standalone script execution
 config({ path: ".env.local" });
 
-// Usage: npm run scrape -- 2027  (bbref end year; defaults to 2026 → "2025-26")
-const BBREF_YEAR = process.argv[2] ?? "2026";
+// Usage: npm run scrape -- [2027] [--dry-run]  (bbref end year; defaults to the current season)
+const args = process.argv.slice(2);
+const DRY_RUN = args.includes("--dry-run");
+const BBREF_YEAR = args.find((a) => /^\d{4}$/.test(a)) ?? String(bbrefSeasonYear(currentSeason()));
 const SEASON = `${Number(BBREF_YEAR) - 1}-${BBREF_YEAR.slice(2)}`;
 const MONTHS = [
   "october",
@@ -59,32 +63,29 @@ async function scrapeMonth(month: string): Promise<ScrapedGame[]> {
   const games: ScrapedGame[] = [];
 
   $('script[type="application/ld+json"]').each((_, el) => {
-    try {
-      const json = JSON.parse($(el).html() || "");
+    // A block that fails to parse must stop the run: its games would look removed.
+    const json = JSON.parse($(el).html() || "");
 
-      // Handle both single object and array formats
-      const events = Array.isArray(json) ? json : [json];
+    // Handle both single object and array formats
+    const events = Array.isArray(json) ? json : [json];
 
-      for (const event of events) {
-        if (event["@type"] !== "SportsEvent") continue;
-        if (!event.competitor || event.competitor.length < 2) continue;
+    for (const event of events) {
+      if (event["@type"] !== "SportsEvent") continue;
+      if (!event.competitor || event.competitor.length < 2) continue;
 
-        const { awayTeam, homeTeam } = parseCompetitors(event.competitor);
-        const gameDate = parseDate(event.startDate);
-        const venue = event.location?.name || null;
-        const bbrefUrl = event.url || null;
+      const { awayTeam, homeTeam } = parseCompetitors(event.competitor);
+      const gameDate = parseDate(event.startDate);
+      const venue = event.location?.name || null;
+      const bbrefUrl = event.url || null;
 
-        games.push({
-          game_date: gameDate,
-          home_team: homeTeam,
-          away_team: awayTeam,
-          season: SEASON,
-          venue,
-          bbref_url: bbrefUrl,
-        });
-      }
-    } catch {
-      // Skip malformed JSON-LD blocks
+      games.push({
+        game_date: gameDate,
+        home_team: homeTeam,
+        away_team: awayTeam,
+        season: SEASON,
+        venue,
+        bbref_url: bbrefUrl,
+      });
     }
   });
 
@@ -104,30 +105,56 @@ async function main() {
   }
 
   const supabase = createClient(supabaseUrl, supabaseKey);
-  let totalProcessed = 0;
+  const games: ScrapedGame[] = [];
 
   for (const month of MONTHS) {
-    const games = await scrapeMonth(month);
-
-    if (games.length === 0) continue;
-
-    const { error } = await supabase.from("games").upsert(games, {
-      onConflict: "game_date,home_team,away_team",
-      ignoreDuplicates: true,
-    });
-
-    if (error) {
-      console.error(`  Error inserting ${month} games:`, error.message);
-    } else {
-      totalProcessed += games.length;
-      console.log(`  Inserted/skipped ${games.length} games for ${month}.`);
-    }
-
+    games.push(...(await scrapeMonth(month)));
     // Rate limit: 3 seconds between requests to be respectful
     await new Promise((resolve) => setTimeout(resolve, 3000));
   }
+  if (games.length === 0) throw new Error(`No games found for ${SEASON}`);
 
-  console.log(`\nDone! Processed ${totalProcessed} total games.`);
+  // Today in US Eastern time, the timezone game_date is in.
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
+
+  // Supabase returns at most 1000 rows per request and a season has 1230.
+  const stored: (ScrapedGame & { id: number })[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase
+      .from("games")
+      .select("*")
+      .eq("season", SEASON)
+      .order("id")
+      .range(from, from + 999);
+    if (error) throw error;
+    stored.push(...data);
+    if (data.length < 1000) break;
+  }
+
+  const storedKeys = new Set(stored.map((g) => `${g.game_date}|${g.home_team}|${g.away_team}`));
+  const added = games.filter((g) => !storedKeys.has(`${g.game_date}|${g.home_team}|${g.away_team}`));
+  const stale = staleGames(stored, games, today);
+  for (const g of added) console.log(`  + ${g.game_date} ${g.away_team} @ ${g.home_team}`);
+  for (const g of stale) console.log(`  - ${g.game_date} ${g.away_team} @ ${g.home_team}`);
+  console.log(`${SEASON}: ${games.length} listed, ${added.length} to add, ${stale.length} to remove.`);
+
+  if (stale.length > MAX_STALE_GAMES) {
+    throw new Error(`Refusing to remove ${stale.length} games (limit ${MAX_STALE_GAMES}); nothing written`);
+  }
+  if (DRY_RUN) return;
+
+  if (added.length > 0) {
+    const { error } = await supabase.from("games").upsert(added, {
+      onConflict: "game_date,home_team,away_team",
+      ignoreDuplicates: true,
+    });
+    if (error) throw error;
+  }
+  if (stale.length > 0) {
+    const { error } = await supabase.from("games").delete().in("id", stale.map((g) => g.id));
+    if (error) throw error;
+  }
+  console.log("Done!");
 }
 
 main().catch((err) => {

@@ -73,15 +73,11 @@ describe("GET /api/games", () => {
   });
 
   it("returns 200 with correct aggregated game counts", async () => {
-    mockQuery
-      .mockResolvedValueOnce({
-        data: [{ home_team: "Boston Celtics" }, { home_team: "Boston Celtics" }],
-        error: null,
-      })
-      .mockResolvedValueOnce({
-        data: [{ away_team: "Los Angeles Lakers" }],
-        error: null,
-      });
+    const games = [
+      { game_date: "2024-01-01", home_team: "Boston Celtics", away_team: "Los Angeles Lakers" },
+      { game_date: "2024-01-03", home_team: "Boston Celtics", away_team: "Not An NBA Team" },
+    ];
+    mockQuery.mockResolvedValueOnce({ data: games, error: null });
 
     const res = await GET(
       makeRequest("http://localhost/api/games?start=2024-01-01&end=2024-01-07")
@@ -90,12 +86,13 @@ describe("GET /api/games", () => {
     const body = await res.json();
     expect(body.gameCounts["Boston Celtics"]).toBe(2);
     expect(body.gameCounts["Los Angeles Lakers"]).toBe(1);
+    expect(Object.keys(body.gameCounts)).toHaveLength(30);
+    expect(body.totalGames).toBe(2);
+    expect(body.games).toEqual(games);
   });
 
   it("initialises all 30 teams to 0", async () => {
-    mockQuery
-      .mockResolvedValueOnce({ data: [], error: null })
-      .mockResolvedValueOnce({ data: [], error: null });
+    mockQuery.mockResolvedValueOnce({ data: [], error: null });
 
     const res = await GET(
       makeRequest("http://localhost/api/games?start=2024-01-01&end=2024-01-07")

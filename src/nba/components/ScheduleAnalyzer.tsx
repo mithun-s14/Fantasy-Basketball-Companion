@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { DateRangeSelector } from "@/nba/components/DateRangeSelector";
 import { TeamFilter } from "@/nba/components/TeamFilter";
 import { TeamScheduleTable } from "@/nba/components/TeamScheduleTable";
+import { WeekCalendar } from "@/nba/components/WeekCalendar";
 import { NBA_TEAMS } from "@/nba/constants";
 import { Loader2 } from "lucide-react";
 import { PageHeader, StatTile } from "@/components/PageHeader";
@@ -89,6 +90,8 @@ export default function ScheduleAnalyzer() {
         <StatTile label="Most games" value={top?.[1] ?? 0} hint={top && top[1] > 0 ? top[0] : "—"} />
         <StatTile label="Teams with 0–1" value={sitCount} hint="Consider sitting" />
       </div>
+
+      <WeekCalendar selectedTeams={selectedTeams} />
 
       {error && (
         <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-4">
