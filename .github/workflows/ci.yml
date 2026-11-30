@@ -26,7 +26,7 @@ jobs:
       - run: npm test
 
   e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # Playwright 1.58 has no ubuntu-26.04 support
     timeout-minutes: 15
     env:
       # Specs only cover signed-out flows, so nothing needs a real backend.
