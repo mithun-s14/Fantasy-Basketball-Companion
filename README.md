@@ -153,12 +153,13 @@ a run that a provider quota cut short, which is how the `gemini` numbers below w
 | Engine | Accuracy | Errors | p50 / p95 | Tokens | Notes |
 |--------|----------|--------|-----------|--------|-------|
 | `rules` | **90%** (36/40) | 0 | 0 ms / 0 ms | — | Reports no probabilities, so no threshold calibration is possible |
-| `gemini` | 80% (32/40) | 0 | 715 ms / 4,279 ms | 17,358 | Returns no probabilities, so no threshold calibration is possible. Completed over two days on the free tier (20 requests/day, `gemini-2.5-flash`), stitched from four partial runs with `--ids` and `--merge` |
+| `gemini` | 80% (32/40) | 0 | 708 ms / 2,710 ms | 17,358 | Returns no probabilities, so no threshold calibration is possible. Completed over two days on the free tier (20 requests/day, `gemini-2.5-flash`), stitched from four partial runs with `--ids` and `--merge` |
 | `jev` | **85%** (34/40) | 0 | 282 ms / 663 ms | 23,921 | Free on the Gateway (`cost: "0"`). Confidence 0.30–1.00 on every case |
 
-Jev latency is measured over the calls that were not throttled; the harness's own p95 counts
-retry backoff, so it reads far higher than the model is. The `gemini` percentiles are pooled
-across the four runs that `--merge` stitched together, so its p95 carries the same inflation.
+Both latency rows drop calls over 5 s, which were rate-limited calls that sat in SDK retry backoff
+(Jev: 7 calls at 17–60 s, leaving 33; Gemini: 1 call at 46 s, leaving 39). With them left in, the
+harness reports Jev 287 / 59,765 ms and Gemini 715 / 4,279 ms. The `gemini` cases are pooled from
+the four runs that `--merge` stitched together.
 
 Jev's coverage table, which is what `ROUTE_MIN_PROB` is calibrated from:
 

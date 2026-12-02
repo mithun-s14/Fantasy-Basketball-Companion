@@ -4,12 +4,21 @@ import { Redis } from "@upstash/redis";
 /**
  * Redis-backed sliding window rate limiter.
  *
- * How it works:
- *   Each IP address gets a sorted set in Redis where every request is stored
- *   as an entry with its timestamp as the score. On each incoming request:
- *     1. Entries older than the window (60s) are removed
- *     2. The remaining count is checked against the limit
- *     3. If allowed, a new entry is added — all atomically via a Lua script
+ * How it works (@upstash/ratelimit's sliding window counter, not a log of
+ * request timestamps):
+ *   Each IP gets two counters in Redis: one for the current fixed 60s window
+ *   and one for the previous window. On each request, one Lua script
+ *   (atomic) does:
+ *     1. estimate = floor(previous * share of previous window still inside
+ *        the last 60s) + current
+ *     2. If estimate >= limit, reject without counting the request
+ *     3. Otherwise increment the current counter and allow
+ *   It's an approximation: the previous window's requests are assumed to be
+ *   spread evenly, so a burst can let through slightly more than the limit
+ *   in a true rolling 60s.
+ *
+ *   If Redis doesn't answer within the library's default 5s timeout, limit()
+ *   resolves as allowed (fails open) without throwing.
  *
  * Why Redis instead of in-memory:
  *   Next.js API routes run as serverless functions. Multiple instances can
@@ -31,10 +40,10 @@ const redis = Redis.fromEnv();
 
 export const chatRateLimiter = new Ratelimit({
   redis,
-  // Sliding window: allows `limit` requests per `window`, smoothly.
+  // Sliding window: allows about `limit` requests per `window`.
   // Unlike a fixed window (which resets at a hard boundary and can allow
-  // a burst of 2x limit at window edges), sliding window tracks the exact
-  // timestamps of the last N requests.
+  // a burst of 2x limit at window edges), it carries a weighted share of the
+  // previous window's count into the current one.
   limiter: Ratelimit.slidingWindow(3, "60 s"),
   prefix: "fantasy_chat", // namespaces the Redis keys for this limiter
 });
