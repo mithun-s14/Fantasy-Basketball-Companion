@@ -156,8 +156,10 @@ a run that a provider quota cut short, which is how the `gemini` numbers below w
 | `gemini` | 80% (32/40) | 0 | 708 ms / 2,710 ms | 17,358 | Returns no probabilities, so no threshold calibration is possible. Completed over two days on the free tier (20 requests/day, `gemini-2.5-flash`), stitched from four partial runs with `--ids` and `--merge` |
 | `jev` | **85%** (34/40) | 0 | 282 ms / 663 ms | 23,921 | Free on the Gateway (`cost: "0"`). Confidence 0.30–1.00 on every case |
 
-Both latency rows drop calls over 5 s, which were rate-limited calls that sat in SDK retry backoff
-(Jev: 7 calls at 17–60 s, leaving 33; Gemini: 1 call at 46 s, leaving 39). With them left in, the
+Both latency rows drop calls over 5 s as likely rate-limit or retry delays (Jev: 7 calls at
+17–60 s, leaving 33; Gemini: 1 call at 46 s, leaving 39). The harness doesn't log errors or retries,
+so this is inferred: those calls used the same tokens as fast ones, clustered near 20 s and 60 s,
+and came at the end of unthrottled runs. With them left in, the
 harness reports Jev 287 / 59,765 ms and Gemini 715 / 4,279 ms. The `gemini` cases are pooled from
 the four runs that `--merge` stitched together.
 
