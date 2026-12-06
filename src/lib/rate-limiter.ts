@@ -40,7 +40,7 @@ const redis = new Redis({
   // Upstash Redis REST URL and token are stored in environment variables.
   url: process.env.UPSTASH_REDIS_REST_URL!,
   token: process.env.UPSTASH_REDIS_REST_TOKEN!,
-  retry: false, // fail fast: a Redis error throws at once and the route returns 503
+  retry: { retries: 0 }, // fail fast: a Redis error throws at once and the route returns 503
 });
 
 // One client for both limiters. It's a stateless HTTP client, so sharing it
