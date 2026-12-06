@@ -25,12 +25,15 @@ export async function POST(request: NextRequest) {
     request.headers.get("x-real-ip") ??
     "unknown";
 
-  // Fail open if Redis is unreachable so chat still works without rate limiting
+  // Fail closed: if Redis errors or times out, refuse rather than allow unlimited Gemini calls
   const rateLimit = await chatRateLimiter.limit(ip).catch((err) => {
     console.error("Rate limiter unavailable:", err);
     return null;
   });
-  if (rateLimit && !rateLimit.success) {
+  if (!rateLimit || rateLimit.reason === "timeout") {
+    return new Response("Service temporarily unavailable. Please try again shortly.", { status: 503 });
+  }
+  if (!rateLimit.success) {
     const retryAfterSec = Math.ceil((rateLimit.reset - Date.now()) / 1000);
     return new Response("Too many requests. Please wait before sending another message.", {
       status: 429,

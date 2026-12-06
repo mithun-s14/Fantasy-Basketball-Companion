@@ -18,7 +18,8 @@ import { Redis } from "@upstash/redis";
  *   in a true rolling 60s.
  *
  *   If Redis doesn't answer within the library's default 5s timeout, limit()
- *   resolves as allowed (fails open) without throwing.
+ *   resolves with success: true and reason: "timeout" instead of throwing.
+ *   Both routes treat that, and any thrown error, as a 503 (fail closed).
  *
  * Why Redis instead of in-memory:
  *   Next.js API routes run as serverless functions. Multiple instances can

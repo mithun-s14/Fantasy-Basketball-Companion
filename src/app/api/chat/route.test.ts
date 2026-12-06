@@ -149,14 +149,21 @@ describe("POST /api/chat — rate limiting", () => {
     expect(mockLimit).toHaveBeenCalledWith("unknown");
   });
 
-  it("fails open when the rate limiter throws", async () => {
+  it("fails closed when the rate limiter throws", async () => {
     mockLimit.mockRejectedValue(new Error("fetch failed"));
-    mockStreamFn.mockResolvedValue(makeChunks("ok"));
     vi.spyOn(console, "error").mockImplementation(() => {});
 
     const res = await POST(makeRequest(SINGLE_USER_MESSAGE) as never);
-    expect(res.status).toBe(200);
-    expect(await res.text()).toBe("ok");
+    expect(res.status).toBe(503);
+    expect(mockStreamFn).not.toHaveBeenCalled();
+  });
+
+  it("fails closed when the rate limiter times out", async () => {
+    mockLimit.mockResolvedValue({ success: true, reset: 0, reason: "timeout" });
+
+    const res = await POST(makeRequest(SINGLE_USER_MESSAGE) as never);
+    expect(res.status).toBe(503);
+    expect(mockStreamFn).not.toHaveBeenCalled();
   });
 });
 
