@@ -37,9 +37,9 @@ let redis: Redis | null | undefined;
 export function getRedis(): Redis | null {
   if (redis === undefined) {
     try {
-      // No retries: the default 5 back off ~4s per call, and every caller
-      // already treats a failed read/write as a cache miss.
-      redis = Redis.fromEnv({ retry: false });
+      // No retries: the default 5 back off ~4s per call, and every caller already treats a failed read/write as a cache miss.
+      // retry: false still retries once in @upstash/redis 1.38.4 (off-by-one), so use retries: 0.
+      redis = Redis.fromEnv({ retry: { retries: 0 } });
     } catch {
       redis = null; // no Upstash env — env vars and defaults still work
     }
