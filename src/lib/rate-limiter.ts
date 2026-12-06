@@ -17,9 +17,10 @@ import { Redis } from "@upstash/redis";
  *   spread evenly, so a burst can let through slightly more than the limit
  *   in a true rolling 60s.
  *
- *   If Redis doesn't answer within the library's default 5s timeout, limit()
- *   resolves with success: true and reason: "timeout" instead of throwing.
- *   Both routes treat that, and any thrown error, as a 503 (fail closed).
+ *   If Redis doesn't answer within 300ms, limit() resolves with success: true
+ *   and reason: "timeout" instead of throwing. Retries are off, so a Redis
+ *   error throws immediately. Both routes treat a timeout or an error as a
+ *   503 (fail closed).
  *
  * Why Redis instead of in-memory:
  *   Next.js API routes run as serverless functions. Multiple instances can
@@ -35,10 +36,15 @@ import { Redis } from "@upstash/redis";
  *   any serverless platform.
  */
 
-const redis = Redis.fromEnv();
-// Redis.fromEnv() reads UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN
-// from your environment variables automatically.
+const redis = new Redis({
+  // Upstash Redis REST URL and token are stored in environment variables.
+  url: process.env.UPSTASH_REDIS_REST_URL!,
+  token: process.env.UPSTASH_REDIS_REST_TOKEN!,
+  retry: false, // fail fast: a Redis error throws at once and the route returns 503
+});
 
+// One client for both limiters. It's a stateless HTTP client, so sharing it
+// across concurrent requests is safe.
 export const chatRateLimiter = new Ratelimit({
   redis,
   // Sliding window: allows about `limit` requests per `window`.
@@ -46,6 +52,7 @@ export const chatRateLimiter = new Ratelimit({
   // a burst of 2x limit at window edges), it carries a weighted share of the
   // previous window's count into the current one.
   limiter: Ratelimit.slidingWindow(3, "60 s"),
+  timeout: 300,
   prefix: "fantasy_chat", // namespaces the Redis keys for this limiter
 });
 
@@ -53,6 +60,7 @@ export const chatRateLimiter = new Ratelimit({
 export const mcpRateLimiter = new Ratelimit({
   redis,
   limiter: Ratelimit.slidingWindow(60, "60 s"),
+  timeout: 300,
   prefix: "nfl_mcp",
 });
 
