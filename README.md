@@ -1,5 +1,7 @@
 # Fantasy Sports Companion
 
+Live at [fantasy-basketball-companion.vercel.app](https://fantasy-basketball-companion.vercel.app/).
+
 A Next.js app with tools for fantasy basketball and fantasy football. The NBA side covers schedules, draft rankings, weekly matchups, your roster, and an AI coach. The NFL side has weekly streaming tools for kickers and defenses, plus matchup data for receivers, running backs, and every position, all of it also available to Claude or ChatGPT through an MCP server. A switch in the top bar flips between the two sports.
 
 ## NBA
@@ -33,7 +35,7 @@ None of these pages combine their stats into a single score, since two or three 
 `/api/nfl/mcp` is a read-only, stateless MCP endpoint with no sign-in, limited to 60 requests a minute per IP. It has six tools: `get_kicker_streamers`, `get_dst_stats`, `get_coverage_schemes`, `get_receiver_alignment`, `get_rb_zone_gap`, and `get_position_allowed`. They return raw stats and leave the weighing to the model.
 
 ```bash
-claude mcp add --transport http nfl-streamers https://<your-host>/api/nfl/mcp
+claude mcp add --transport http nfl-streamers https://fantasy-basketball-companion.vercel.app/api/nfl/mcp
 ```
 
 ### Data refresh
