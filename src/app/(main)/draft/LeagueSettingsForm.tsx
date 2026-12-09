@@ -27,6 +27,9 @@ interface Props {
 // Empty number inputs become NaN, which validation rejects, instead of a silent 0.
 const toNumber = (value: string) => (value === "" ? NaN : Number(value));
 const shown = (n: number) => (Number.isNaN(n) ? "" : n);
+// Save status slides in from the button on mount (@starting-style); reduced motion just fades.
+const statusIn =
+  "transition-[opacity,translate] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] starting:-translate-x-1 starting:opacity-0 motion-reduce:starting:translate-x-0";
 
 export function LeagueSettingsForm({ initial, signedIn, onValidChange }: Props) {
   const [draft, setDraft] = useState(initial);
@@ -175,8 +178,8 @@ export function LeagueSettingsForm({ initial, signedIn, onValidChange }: Props) 
             <Link href="/auth?next=/draft">Sign in to save your league</Link>
           </Button>
         )}
-        {status && "success" in status && <span className="text-sm text-[var(--green)]">Saved.</span>}
-        {status && "error" in status && <span className="text-sm text-[var(--red)]">{status.error}</span>}
+        {status && "success" in status && <span className={`text-sm text-[var(--green)] ${statusIn}`}>Saved.</span>}
+        {status && "error" in status && <span className={`text-sm text-[var(--red)] ${statusIn}`}>{status.error}</span>}
       </div>
     </form>
   );
