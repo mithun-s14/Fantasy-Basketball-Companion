@@ -270,3 +270,26 @@
     animation: turn-pop 300ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 }
+
+/* Draft board "Every pick is in." summary: plays once when the panel mounts.
+   Tiles follow with a staggered delay set inline; `backwards` hides them until
+   their turn. Reduced motion keeps the fade and drops the movement. */
+@keyframes draft-done-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise, 8px));
+  }
+}
+.draft-done {
+  animation: draft-done-in 400ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.draft-done-tile {
+  --rise: 4px;
+  animation: draft-done-in 300ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .draft-done,
+  .draft-done-tile {
+    --rise: 0px;
+  }
+}

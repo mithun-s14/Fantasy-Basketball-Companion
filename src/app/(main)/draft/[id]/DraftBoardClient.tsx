@@ -251,7 +251,7 @@ export function DraftBoardClient({ draftId, pool, settings, initialPunts, initia
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
         <section className={cn("space-y-3", tab !== "board" && "max-lg:hidden")}>
           {complete ? (
-            <div className="space-y-4 rounded-lg border border-border bg-card p-5 text-sm">
+            <div className="draft-done space-y-4 rounded-lg border border-border bg-card p-5 text-sm">
               <div>
                 <p className="font-semibold">Every pick is in.</p>
                 <p className="mt-1 text-muted-foreground">
@@ -262,11 +262,13 @@ export function DraftBoardClient({ draftId, pool, settings, initialPunts, initia
               {summary && (
                 <>
                   <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-                    {summary.ranks.map((r) => (
+                    {summary.ranks.map((r, i) => (
                       <div
                         key={r.category}
+                        // Stagger capped at 8 tiles so the whole entrance stays under ~700ms.
+                        style={{ animationDelay: `${120 + Math.min(i, 8) * 40}ms` }}
                         className={cn(
-                          "rounded-md border border-border px-3 py-2",
+                          "draft-done-tile rounded-md border border-border px-3 py-2",
                           activePunts.includes(r.category) && "opacity-50",
                           summary.weakest.some((w) => w.category === r.category) && "border-[var(--red)] bg-[var(--red-soft)]",
                         )}
