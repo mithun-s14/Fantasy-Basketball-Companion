@@ -35,7 +35,7 @@ export function ThemeToggle() {
   };
 
   return (
-    <Tabs value={theme} onValueChange={(v) => choose(v as Theme)} variant="segment">
+    <Tabs value={theme} onValueChange={(v) => choose(v as Theme)}>
       <TabsList>
         {(["light", "dark"] as const).map((t) => (
           <TabsTrigger key={t} value={t} className="h-[30px] px-2.5 text-xs capitalize">

@@ -132,7 +132,7 @@ export function AppShell({ userEmail, weekLabel, children }: Props) {
   const subtitle = activeItem?.path === "/" ? `Week of ${weekLabel}` : staticSub;
 
   const sportSwitch = (fullWidth = false) => (
-    <Tabs value={shownSport} onValueChange={(v) => chooseSport(v as keyof typeof SPORTS)} variant="segment">
+    <Tabs value={shownSport} onValueChange={(v) => chooseSport(v as keyof typeof SPORTS)}>
       <TabsList className={fullWidth ? "grid w-full grid-cols-2" : undefined}>
         {(Object.keys(SPORTS) as (keyof typeof SPORTS)[]).map((key) => (
           <TabsTrigger key={key} value={key} className={cn("h-[30px] px-2.5 text-xs", fullWidth && "w-full")}>
@@ -145,7 +145,7 @@ export function AppShell({ userEmail, weekLabel, children }: Props) {
 
   return (
     <div
-      className="grid min-h-screen transition-[grid-template-columns] duration-200 ease-in-out max-[900px]:grid-cols-1"
+      className="grid min-h-screen max-[900px]:grid-cols-1"
       style={{ gridTemplateColumns: `${collapsed ? "64px" : "var(--sidebar-w)"} 1fr` }}
     >
       {/* ── Sidebar ─────────────────────────────────────────────────────── */}

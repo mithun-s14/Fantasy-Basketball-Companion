@@ -1,27 +1,13 @@
 "use client";
-// beui.dev/components/motion/tabs
+// Segmented control. The indicator is a plain CSS transform transition, not a
+// motion layoutId: the sport switch navigates and the theme switch restyles the
+// whole page in the same tick, and a main-thread animation drops frames then.
 
-import { motion, MotionConfig, useReducedMotion, type Transition } from "motion/react";
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useId,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
-import { EASE_OUT } from "@/lib/ease";
+import { Children, createContext, isValidElement, useContext, type ReactNode } from "react";
+import { EASE_OUT_CSS } from "@/lib/ease";
 import { cn } from "@/lib/utils";
 
-type Variant = "pill" | "underline" | "segment";
-
-type Ctx = {
-  value: string;
-  setValue: (v: string) => void;
-  layoutId: string;
-  variant: Variant;
-};
+type Ctx = { value: string; setValue: (v: string) => void };
 
 const TabsCtx = createContext<Ctx | null>(null);
 
@@ -31,71 +17,41 @@ function useTabs() {
   return ctx;
 }
 
-// Settle without overshoot: a scrollable tab list would turn even a small
-// overshoot into a transient scrollbar and layout shift.
-const transition: Transition = {
-  type: "spring",
-  stiffness: 170,
-  damping: 30,
-  mass: 1.2,
-};
-
 export function Tabs({
-  defaultValue,
   value,
   onValueChange,
-  variant = "pill",
   children,
-  className,
 }: {
-  defaultValue?: string;
-  value?: string;
-  onValueChange?: (v: string) => void;
-  variant?: Variant;
+  value: string;
+  onValueChange: (v: string) => void;
   children: ReactNode;
-  className?: string;
 }) {
-  const [internal, setInternal] = useState(defaultValue ?? "");
-  const layoutId = useId();
-  const reduce = useReducedMotion();
-  const controlled = value !== undefined;
-  const current = controlled ? value : internal;
-  const setValue = useCallback(
-    (v: string) => {
-      if (!controlled) setInternal(v);
-      onValueChange?.(v);
-    },
-    [controlled, onValueChange],
-  );
-  const contextValue = useMemo(
-    () => ({ value: current, setValue, layoutId, variant }),
-    [current, layoutId, setValue, variant],
-  );
-  return (
-    <MotionConfig transition={reduce ? { duration: 0 } : transition}>
-      <TabsCtx.Provider value={contextValue}>
-        {/* layoutRoot: the indicator's layoutId measures in page coordinates, so
-            inside fixed/scrolled containers it would replay scroll offsets as
-            movement. The pill only ever travels within the list, so scoping
-            projection to the Tabs wrapper is always correct. */}
-        <motion.div layoutRoot className={className}>
-          {children}
-        </motion.div>
-      </TabsCtx.Provider>
-    </MotionConfig>
-  );
+  return <TabsCtx.Provider value={{ value, setValue: onValueChange }}>{children}</TabsCtx.Provider>;
 }
 
-const listClasses: Record<Variant, string> = {
-  pill: "inline-flex items-center gap-1 rounded-full bg-card p-1",
-  underline: "inline-flex items-center gap-1 border-b border-border",
-  segment: "inline-flex items-center gap-0 rounded-lg bg-card p-0.5",
-};
-
+/** Triggers get equal-width columns so the indicator can move by whole widths. */
 export function TabsList({ children, className }: { children: ReactNode; className?: string }) {
-  const { variant } = useTabs();
+  const { value } = useTabs();
+  const values = Children.toArray(children).map((c) =>
+    isValidElement<{ value: string }>(c) ? c.props.value : undefined,
+  );
+  const index = values.indexOf(value);
   return (
-    <div role="tablist" className={cn(listClasses[variant], className)}>
+    <div
+      role="tablist"
+      className={cn("relative inline-grid auto-cols-fr grid-flow-col rounded-lg bg-card p-0.5", className)}
+    >
+      {index >= 0 && (
+        <span
+          aria-hidden
+          className="absolute inset-y-0.5 left-0.5 rounded-md bg-primary transition-transform duration-200 motion-reduce:transition-none"
+          style={{
+            width: `calc((100% - 4px) / ${values.length})`,
+            transform: `translateX(${index * 100}%)`,
+            transitionTimingFunction: EASE_OUT_CSS,
+          }}
+        />
+      )}
       {children}
     </div>
   );
@@ -105,104 +61,26 @@ export function TabsTrigger({
   value,
   children,
   className,
-  indicatorClassName,
 }: {
   value: string;
   children: ReactNode;
   className?: string;
-  indicatorClassName?: string;
 }) {
-  const { value: current, setValue, layoutId, variant } = useTabs();
+  const { value: current, setValue } = useTabs();
   const active = current === value;
-
-  if (variant === "underline") {
-    return (
-      <button
-        type="button"
-        role="tab"
-        aria-selected={active}
-        onClick={() => setValue(value)}
-        className={cn(
-          "relative isolate px-3 pb-2.5 pt-1 -mb-px text-sm font-medium transition-colors min-h-[44px] inline-flex items-center",
-          active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
-          className,
-        )}
-      >
-        {children}
-        {active ? (
-        <motion.span
-          layoutId={layoutId}
-          layout="position"
-          className={cn(
-            "absolute -bottom-px left-0 right-0 h-px bg-primary",
-            indicatorClassName,
-          )}
-        />
-        ) : null}
-      </button>
-    );
-  }
-
-  const radius = variant === "pill" ? "rounded-full" : "rounded-md";
-
   return (
-    <div className="relative">
-      {active ? (
-        <motion.span
-          layoutId={layoutId}
-          layout="position"
-          style={{ borderRadius: variant === "pill" ? 9999 : 8 }}
-          className={cn(
-            "absolute inset-0 bg-primary",
-            radius,
-            indicatorClassName,
-          )}
-        />
-      ) : null}
-      <button
-        type="button"
-        role="tab"
-        aria-selected={active}
-        onClick={() => setValue(value)}
-        className={cn(
-          "relative z-10 inline-flex items-center justify-center whitespace-nowrap bg-transparent px-3.5 py-1.5 text-sm font-medium outline-none",
-          "transition-colors",
-          active
-            ? "text-primary-foreground"
-            : "text-muted-foreground hover:text-foreground",
-          radius,
-          className,
-        )}
-      >
-        {children}
-      </button>
-    </div>
-  );
-}
-
-export function TabsContent({ value, children, className }: { value: string; children: ReactNode; className?: string }) {
-  const { value: current } = useTabs();
-  const reduce = useReducedMotion();
-  const active = current === value;
-  // Inactive panels stay mounted but hidden, so their content (e.g. source
-  // code) is present in the server-rendered HTML for crawlers and assistive
-  // tech, instead of being dropped from the DOM.
-  if (!active) {
-    return (
-      <div hidden className={className}>
-        {children}
-      </div>
-    );
-  }
-  return (
-    <motion.div
-      key={value}
-      initial={{ opacity: 0, y: reduce ? 0 : 4 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.18, ease: EASE_OUT }}
-      className={cn("mt-4", className)}
+    <button
+      type="button"
+      role="tab"
+      aria-selected={active}
+      onClick={() => setValue(value)}
+      className={cn(
+        "relative z-10 inline-flex items-center justify-center whitespace-nowrap rounded-md bg-transparent px-3.5 py-1.5 text-sm font-medium outline-none transition-colors",
+        active ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+        className,
+      )}
     >
       {children}
-    </motion.div>
+    </button>
   );
 }
