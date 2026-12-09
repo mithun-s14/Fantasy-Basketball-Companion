@@ -22,11 +22,18 @@ export function ThemeToggle() {
   // The server cannot know the stored choice, so adopt it after mount.
   useEffect(() => setTheme(currentTheme()), []);
 
-  const choose = (next: Theme) => {
+  const apply = (next: Theme) => {
     const root = document.documentElement;
     root.setAttribute("data-theme", next);
     root.classList.toggle("dark", next === "dark");
     setTheme(next);
+  };
+
+  // Crossfade instead of a one-frame brightness jump. Browsers without the
+  // View Transitions API just switch instantly.
+  const choose = (next: Theme) => {
+    if (document.startViewTransition) document.startViewTransition(() => apply(next));
+    else apply(next);
     try {
       localStorage.setItem("fbc-theme", next);
     } catch {
