@@ -134,7 +134,13 @@ export function DraftRankingsClient({ pool, initialSettings, signedIn, activeDra
           </span>
         </button>
         {/* Hidden, not unmounted, so unsaved edits survive collapsing. */}
-        <div className={cn("border-t border-border", !showSettings && "hidden")}>
+        <div
+          className={cn(
+            // Fades in when shown (display:none -> block triggers @starting-style); closing stays instant.
+            "border-t border-border transition-[opacity,translate] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] starting:-translate-y-1 starting:opacity-0 motion-reduce:starting:translate-y-0",
+            !showSettings && "hidden",
+          )}
+        >
           <LeagueSettingsForm initial={initialSettings} signedIn={signedIn} onValidChange={setSettings} />
         </div>
       </section>
