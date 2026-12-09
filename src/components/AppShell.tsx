@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useOptimistic, useState } from "react";
+import { startTransition, useEffect, useOptimistic, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -47,7 +47,7 @@ type Section = { heading: string; items: NavItem[] };
 const NBA_SECTIONS: Section[] = [
   {
     heading: "Overview",
-    items: [{ label: "Dashboard", short: "Home", path: "/", Icon: LayoutDashboard }],
+    items: [{ label: "Dashboard", short: "Dashboard", path: "/", Icon: LayoutDashboard }],
   },
   {
     heading: "Analyze",
@@ -85,7 +85,7 @@ const NFL_SECTIONS: Section[] = [
 ];
 
 const SPORTS = {
-  nba: { label: "NBA", home: "/", sections: NBA_SECTIONS, tabs: ["/", "/analyzer", "/matchup", "/roster", "/chat"] },
+  nba: { label: "NBA", home: "/", sections: NBA_SECTIONS, tabs: ["/", "/analyzer", "/matchup", "/draft", "/roster", "/chat"] },
   nfl: { label: "NFL", home: "/nfl/kickers", sections: NFL_SECTIONS, tabs: ["/nfl/kickers", "/nfl/dst", "/nfl/coverage", "/nfl/receivers", "/nfl/rushing", "/nfl/matchups", "/nfl/mcp"] },
 };
 
@@ -123,7 +123,17 @@ export function AppShell({ userEmail, weekLabel, children }: Props) {
       router.push(SPORTS[next].home);
     });
 
-  const isActive = (path: string) => (path === "/" ? pathname === "/" : pathname.startsWith(path));
+  // Highlight the tapped nav item immediately, not when the next route has loaded.
+  // Cleared once the real pathname changes. The topbar title keeps using `pathname`.
+  const [pendingPath, setPendingPath] = useState<string | null>(null);
+  useEffect(() => setPendingPath(null), [pathname]);
+  const markPending = (path: string) => (e: MouseEvent) => {
+    if (e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) setPendingPath(path);
+  };
+  const isActiveAt = (current: string, path: string) =>
+    path === "/" ? current === "/" : current.startsWith(path);
+  const isActive = (path: string) => isActiveAt(pathname, path);
+  const isNavActive = (path: string) => isActiveAt(pendingPath ?? pathname, path);
   const hrefFor = (item: NavItem) =>
     item.gated && !userEmail ? `/auth?next=${item.path}` : item.path;
 
@@ -178,18 +188,19 @@ export function AppShell({ userEmail, weekLabel, children }: Props) {
                 {heading}
               </p>
               {items.map((item) => {
-                const active = isActive(item.path);
+                const active = isNavActive(item.path);
                 return (
                   <Link
                     key={item.path}
                     href={hrefFor(item)}
+                    onClick={markPending(item.path)}
                     title={collapsed ? item.label : undefined}
                     aria-current={active ? "page" : undefined}
                     className={cn(
                       "relative flex h-9 items-center gap-2.5 whitespace-nowrap rounded-lg px-3 text-sm transition-colors",
                       active
                         ? "bg-[var(--accent-soft)] text-[var(--text)]"
-                        : "text-[var(--text-2)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]",
+                        : "text-[var(--text-2)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)] active:bg-[var(--surface-hover)]",
                       collapsed && "justify-center px-0",
                       // 3px accent bar on the left edge of the active item
                       active &&
@@ -264,19 +275,20 @@ export function AppShell({ userEmail, weekLabel, children }: Props) {
       >
         {tabs.map((path) => {
           const item = ALL_ITEMS.find((i) => i.path === path)!;
-          const active = isActive(path);
+          const active = isNavActive(path);
           return (
             <Link
               key={path}
               href={hrefFor(item)}
+              onClick={markPending(path)}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex flex-1 flex-col items-center justify-center gap-[3px] text-[10px]",
+                "flex min-w-0 flex-1 flex-col items-center justify-center gap-[3px] text-[10px] active:bg-[var(--surface-hover)]",
                 active ? "text-[var(--accent)]" : "text-[var(--text-3)]",
               )}
             >
               <item.Icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
-              {item.short}
+              <span className="max-w-full truncate px-0.5">{item.short}</span>
             </Link>
           );
         })}
