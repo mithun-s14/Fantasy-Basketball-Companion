@@ -201,7 +201,7 @@ export function DraftBoardClient({ draftId, pool, settings, initialPunts, initia
   return (
     <div className="w-full space-y-4 px-4 py-4 sm:px-6">
       {/* Top bar: whose pick it is (DB-1) */}
-      <div className="sticky top-14 z-10 -mx-4 border-b border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+      <div className="sticky top-14 z-10 -mx-4 border-b border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 [@media(prefers-reduced-transparency:reduce)]:bg-background [@media(prefers-reduced-transparency:reduce)]:backdrop-blur-none">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           {complete ? (
             <p className="text-sm font-semibold">Draft complete · {totalPicks} picks</p>

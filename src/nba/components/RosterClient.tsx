@@ -307,8 +307,39 @@ export function RosterClient({ initialPlayers }: Props) {
     setPlayers(initialPlayers);
   }, [initialPlayers]);
 
-  function handleRemove(id: string) {
-    setPlayers((prev) => prev.filter((p) => p.id !== id));
+  // Last removed player, offered back for a few seconds (forgiveness for mis-taps).
+  const [removed, setRemoved] = useState<RosterPlayer | null>(null);
+  const [undoError, setUndoError] = useState<string | null>(null);
+  const [undoing, setUndoing] = useState(false);
+  useEffect(() => {
+    if (!removed) return;
+    const t = setTimeout(() => {
+      setRemoved(null);
+      setUndoError(null);
+    }, 5000);
+    return () => clearTimeout(t);
+  }, [removed]);
+
+  function handleRemove(player: RosterPlayer) {
+    setPlayers((prev) => prev.filter((p) => p.id !== player.id));
+    setUndoError(null);
+    setRemoved(player);
+    router.refresh();
+  }
+
+  async function undoRemove() {
+    if (!removed) return;
+    const fd = new FormData();
+    fd.set("player_name", removed.player_name);
+    fd.set("nba_team", removed.nba_team);
+    setUndoing(true);
+    const result = await addPlayer(null, fd);
+    setUndoing(false);
+    if ("error" in result) {
+      setUndoError(result.error);
+      return;
+    }
+    setRemoved(null);
     router.refresh();
   }
 
@@ -331,6 +362,23 @@ export function RosterClient({ initialPlayers }: Props) {
         </Panel>
 
         <Panel title={`Roster (${players.length})`}>
+          {(removed || undoError) && (
+            <div
+              role="status"
+              className="flex items-center justify-between gap-3 border-b border-border px-4 py-2 text-sm transition-[opacity,translate] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] starting:-translate-y-1 starting:opacity-0 motion-reduce:starting:translate-y-0"
+            >
+              {undoError ? (
+                <span className="text-[var(--red)]">{undoError}</span>
+              ) : (
+                <>
+                  <span className="min-w-0 truncate text-muted-foreground">Removed {removed!.player_name}</span>
+                  <Button variant="ghost" size="sm" onClick={undoRemove} disabled={undoing}>
+                    {undoing ? "Restoring…" : "Undo"}
+                  </Button>
+                </>
+              )}
+            </div>
+          )}
           {players.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-14 text-center">
               <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-lg bg-secondary">
@@ -347,7 +395,7 @@ export function RosterClient({ initialPlayers }: Props) {
                     <p className="truncate text-sm font-medium">{player.player_name}</p>
                     <p className="text-xs text-muted-foreground">{player.nba_team}</p>
                   </div>
-                  <RemoveButton playerId={player.id} onSuccess={() => handleRemove(player.id)} />
+                  <RemoveButton playerId={player.id} onSuccess={() => handleRemove(player)} />
                 </li>
               ))}
             </ul>

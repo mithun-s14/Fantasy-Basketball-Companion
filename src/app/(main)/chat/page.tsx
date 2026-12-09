@@ -228,9 +228,9 @@ export default function ChatPage() {
               </div>
               <div className="bg-card rounded-2xl rounded-tl-sm px-4 py-3.5 border border-border">
                 <div className="flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-primary animate-bounce [animation-delay:0ms]" />
-                  <span className="w-2 h-2 rounded-full bg-primary animate-bounce [animation-delay:150ms]" />
-                  <span className="w-2 h-2 rounded-full bg-primary animate-bounce [animation-delay:300ms]" />
+                  <span className="w-2 h-2 rounded-full bg-primary animate-bounce motion-reduce:animate-pulse [animation-delay:0ms]" />
+                  <span className="w-2 h-2 rounded-full bg-primary animate-bounce motion-reduce:animate-pulse [animation-delay:150ms]" />
+                  <span className="w-2 h-2 rounded-full bg-primary animate-bounce motion-reduce:animate-pulse [animation-delay:300ms]" />
                 </div>
               </div>
             </div>

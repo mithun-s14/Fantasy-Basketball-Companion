@@ -35,7 +35,7 @@
 
   --sidebar-w: 256px;
   --radius: 8px;
-  --font-size: 14px;
+  --font-size: 87.5%; /* 14px at the browser default, scales with the user's text-size setting */
 }
 
 /* Dark is the default for a tool used daily in season. */
