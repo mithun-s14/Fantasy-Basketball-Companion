@@ -211,7 +211,7 @@ export function DraftBoardClient({ draftId, pool, settings, initialPunts, initia
                 <span className="font-display text-xl font-bold tabular-nums">Pick {current}</span>
                 <span className="text-muted-foreground"> · Round {roundOf(current, teamCount)}</span>
               </p>
-              <p className={cn("rounded-full px-3 py-1 text-sm font-semibold", myTurn ? "bg-primary text-primary-foreground" : "bg-muted")}>
+              <p className={cn("rounded-full px-3 py-1 text-sm font-semibold transition-colors duration-200", myTurn ? "turn-pop bg-primary text-primary-foreground" : "bg-muted")}>
                 {myTurn ? "You're on the clock" : `${teamLabel(onClock)} on the clock`}
               </p>
               {!myTurn && oddsPick && (
