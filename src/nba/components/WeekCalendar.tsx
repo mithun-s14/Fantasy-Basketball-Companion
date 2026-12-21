@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { addDays, format, isSameDay, startOfWeek } from "date-fns";
 import { Loader2 } from "lucide-react";
 import type { Game } from "@/nba/types";
+import { NBA_TEAM_COLORS } from "@/nba/constants";
 
 /** "Boston Celtics" -> "Celtics". Portland is the only two-word nickname. */
 const nickname = (team: string) =>
@@ -84,6 +85,11 @@ export function WeekCalendar({ selectedTeams }: { selectedTeams: Set<string> }) 
                       >
                         {[g.away_team, g.home_team].map((team, i) => (
                           <p key={team} className={selectedTeams.has(team) ? "font-medium" : "text-muted-foreground"}>
+                            <span
+                              aria-hidden
+                              className={`mr-1.5 inline-block size-2 rounded-full align-middle ring-1 ring-foreground/15 ${selectedTeams.has(team) ? "" : "opacity-40"}`}
+                              style={{ backgroundColor: NBA_TEAM_COLORS[team] }}
+                            />
                             {i === 1 && <span className="text-muted-foreground">@ </span>}
                             {nickname(team)}
                           </p>

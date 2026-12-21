@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { NBA_TEAMS, currentSeason, previousSeason, bbrefSeasonYear, playerNameKey } from "@/nba/constants";
+import { NBA_TEAMS, NBA_TEAM_COLORS, currentSeason, previousSeason, bbrefSeasonYear, playerNameKey } from "@/nba/constants";
 
 describe("NBA_TEAMS", () => {
   it("has exactly 30 teams", () => {
@@ -10,6 +10,12 @@ describe("NBA_TEAMS", () => {
     for (const team of NBA_TEAMS) {
       expect(typeof team).toBe("string");
       expect(team.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("every team has a #rrggbb colour", () => {
+    for (const team of NBA_TEAMS) {
+      expect(NBA_TEAM_COLORS[team]).toMatch(/^#[0-9a-fA-F]{6}$/);
     }
   });
 

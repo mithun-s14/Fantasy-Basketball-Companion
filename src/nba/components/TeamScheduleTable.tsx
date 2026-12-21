@@ -8,6 +8,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { gameTierClass } from "@/lib/utils";
+import { NBA_TEAM_COLORS } from "@/nba/constants";
 
 interface TeamScheduleTableProps {
   gameCounts: Map<string, number>;
@@ -75,9 +76,18 @@ export function TeamScheduleTable({ gameCounts, startDate, endDate, selectedTeam
             <TableRow key={team}>
               <TableCell className="pl-5 font-display text-lg font-bold text-muted-foreground tabular-nums">{index + 1}</TableCell>
               <TableCell>
-                <p className="font-medium">{team}</p>
-                <div className="mt-1.5 hidden h-1 max-w-xs rounded-full bg-secondary sm:block">
-                  <div className="h-1 rounded-full bg-primary/70" style={{ width: `${(count / maxGames) * 100}%` }} />
+                <div className="flex items-center gap-3">
+                  <span
+                    aria-hidden
+                    className="h-8 w-1 shrink-0 rounded-full ring-1 ring-foreground/15"
+                    style={{ backgroundColor: NBA_TEAM_COLORS[team] }}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium">{team}</p>
+                    <div className="mt-1.5 hidden h-1 max-w-xs rounded-full bg-secondary sm:block">
+                      <div className="h-1 rounded-full bg-primary/70" style={{ width: `${(count / maxGames) * 100}%` }} />
+                    </div>
+                  </div>
                 </div>
               </TableCell>
               <TableCell className="pr-5 text-right">

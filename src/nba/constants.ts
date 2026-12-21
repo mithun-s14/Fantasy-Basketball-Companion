@@ -31,6 +31,40 @@ export const NBA_TEAMS = [
   "Washington Wizards",
 ];
 
+/** One official colour per team for the schedule table stripe: the primary, or a bright secondary when the primary is navy/black and vanishes on the dark theme. */
+export const NBA_TEAM_COLORS: Record<string, string> = {
+  "Atlanta Hawks": "#E03A3E",
+  "Boston Celtics": "#007A33",
+  "Brooklyn Nets": "#777D84",
+  "Charlotte Hornets": "#00788C",
+  "Chicago Bulls": "#CE1141",
+  "Cleveland Cavaliers": "#860038",
+  "Dallas Mavericks": "#00538C",
+  "Denver Nuggets": "#FEC524",
+  "Detroit Pistons": "#C8102E",
+  "Golden State Warriors": "#1D428A",
+  "Houston Rockets": "#CE1141",
+  "Indiana Pacers": "#FDBB30",
+  "Los Angeles Clippers": "#C8102E",
+  "Los Angeles Lakers": "#552583",
+  "Memphis Grizzlies": "#5D76A9",
+  "Miami Heat": "#98002E",
+  "Milwaukee Bucks": "#00471B",
+  "Minnesota Timberwolves": "#78BE20",
+  "New Orleans Pelicans": "#B4975A",
+  "New York Knicks": "#006BB6",
+  "Oklahoma City Thunder": "#007AC1",
+  "Orlando Magic": "#0077C0",
+  "Philadelphia 76ers": "#006BB6",
+  "Phoenix Suns": "#E56020",
+  "Portland Trail Blazers": "#E03A3E",
+  "Sacramento Kings": "#5A2D81",
+  "San Antonio Spurs": "#C4CED4",
+  "Toronto Raptors": "#CE1141",
+  "Utah Jazz": "#F9A01B",
+  "Washington Wizards": "#E31837",
+};
+
 /**
  * NBA season label ("2026-27") for a date. Seasons tip off in October, so
  * from October on the label starts with the current year.
