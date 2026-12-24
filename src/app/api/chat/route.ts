@@ -9,14 +9,7 @@ import { runAgentLoop } from "@/lib/agent/loop";
 import { verifyWithFallback } from "@/lib/agent/engines";
 import { logDecision, newRequestId } from "@/lib/agent/log";
 import { getActivePlayers } from "@/nba/nba-players";
-
-interface Message {
-  role: "user" | "assistant";
-  content: string;
-}
-
-// Cap history to avoid excessive token usage
-const MAX_HISTORY = 20;
+import { isSafeRosterRow, parseMessages, SECURITY_RULES, type ChatMessage } from "@/lib/chat-guard";
 
 export async function POST(request: NextRequest) {
   // Rate limit by IP address
@@ -46,13 +39,14 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  let messages: Message[];
+  let messages: ChatMessage[];
   try {
     const body = await request.json();
-    messages = body.messages;
-    if (!Array.isArray(messages) || messages.length === 0) {
+    const parsed = parseMessages(body.messages);
+    if (!parsed) {
       return new Response("Invalid messages", { status: 400 });
     }
+    messages = parsed;
   } catch {
     return new Response("Invalid JSON body", { status: 400 });
   }
@@ -61,9 +55,6 @@ export async function POST(request: NextRequest) {
   if (!apiKey) {
     return new Response("AI service not configured", { status: 503 });
   }
-
-  // Trim to recent history to keep prompts lean
-  const trimmed = messages.slice(-MAX_HISTORY);
 
   // Fetch roster for personalized context if the user is authenticated
   let rosterContext = "";
@@ -76,12 +67,13 @@ export async function POST(request: NextRequest) {
     userId = user?.id ?? null;
 
     if (user) {
-      const { data: roster } = await supabase
+      const { data } = await supabase
         .from("roster_players")
         .select("player_name, nba_team")
         .eq("user_id", user.id);
+      const roster = (data ?? []).filter(isSafeRosterRow);
 
-      if (roster && roster.length > 0) {
+      if (roster.length > 0) {
         const playerList = roster
           .map((p) => `${p.player_name} (${p.nba_team})`)
           .join(", ");
@@ -102,8 +94,7 @@ Your goal is to provide data-driven, actionable advice for:
 
 ## CONTEXT & DATA PRIORITY
 1. **Roster Context:** Use the user's provided roster as the primary source of truth for their current team state: ${rosterContext}.
-2. **URL Context:** When URLs are provided, prioritize the live data found there (stats, injury news, depth charts) over your internal training data.
-3. **NBA Trends:** Factor in current 2025-26 trends: high-usage centers who shoot 3s, positionless guards with high rebound rates, and the impact of the NBA Cup/In-Season Tournament schedules.
+2. **NBA Trends:** Factor in current 2025-26 trends: high-usage centers who shoot 3s, positionless guards with high rebound rates, and the impact of the NBA Cup/In-Season Tournament schedules.
 
 ## ANALYSIS GUIDELINES
 - **Efficiency over Volume:** In Category leagues, value FG% and FT% as much as Points.
@@ -128,7 +119,7 @@ Your goal is to provide data-driven, actionable advice for:
     // manages the typed message buffer for this request's lifetime.
     async function buildMessages(extraContext: string) {
       const chatHistory = new InMemoryChatMessageHistory();
-      const priorMessages = trimmed.slice(0, -1);
+      const priorMessages = messages.slice(0, -1);
       for (const m of priorMessages) {
         await chatHistory.addMessage(
           m.role === "user" ? new HumanMessage(m.content) : new AIMessage(m.content)
@@ -138,14 +129,14 @@ Your goal is to provide data-driven, actionable advice for:
       // Build the full prompt: system context + buffered history + current turn
       const buffered = await chatHistory.getMessages();
       return [
-        new SystemMessage(systemPrompt + extraContext),
+        new SystemMessage(systemPrompt + extraContext + SECURITY_RULES),
         ...buffered,
-        new HumanMessage(trimmed[trimmed.length - 1].content),
+        new HumanMessage(messages[messages.length - 1].content),
       ];
     }
 
     if (agentMode === "on") {
-      const userMessage = trimmed[trimmed.length - 1].content;
+      const userMessage = messages[messages.length - 1].content;
       const requestId = newRequestId();
       const supabase = await createSupabaseServerClient();
 

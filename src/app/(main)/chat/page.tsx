@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { Bot, Send } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 
+// Mirrors MAX_MESSAGE_CHARS in lib/chat-guard, which would pull zod into the browser bundle
+const MAX_MESSAGE_CHARS = 4000;
+
 interface Message {
   role: "user" | "assistant";
   content: string;
@@ -196,7 +199,10 @@ export default function ChatPage() {
                     </ul>
                   )}
                   <div className="text-sm text-foreground/90 leading-relaxed">
+                    {/* No images or links: an injected answer could use their URLs to leak chat data */}
                     <ReactMarkdown
+                      disallowedElements={["img", "a"]}
+                      unwrapDisallowed
                       components={{
                         p: ({ children }) => <p className="mb-1 last:mb-0">{children}</p>,
                         ul: ({ children }) => <ul className="list-disc pl-4 mb-1 space-y-0.5">{children}</ul>,
@@ -252,6 +258,7 @@ export default function ChatPage() {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
+              maxLength={MAX_MESSAGE_CHARS}
               placeholder="Ask about trades, pickups, streaming targets..."
               className="flex-1 text-sm text-foreground outline-none placeholder:text-muted-foreground bg-transparent"
               disabled={isStreaming}

@@ -93,6 +93,21 @@ describe("the Coach chat client", () => {
     expect(screen.getByText("Start Green.")).toBeInTheDocument();
   });
 
+  it("never renders images or links from the model's answer", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        streamResponse(
+          "text/plain; charset=utf-8",
+          "Start Green. ![x](https://evil.test/?q=roster) [click me](https://evil.test)"
+        )
+      )
+    );
+    await ask();
+    await waitFor(() => expect(screen.getByText(/Start Green\..*click me/)).toBeInTheDocument());
+    expect(document.querySelector("img, a")).toBeNull();
+  });
+
   it("ignores event types it does not know", async () => {
     vi.stubGlobal(
       "fetch",

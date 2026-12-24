@@ -3,6 +3,7 @@ import { createServerSupabaseClient } from "../supabase";
 import { NBA_TEAMS } from "@/nba/constants";
 import { getRedis } from "./config";
 import type { PlayerRef } from "./args";
+import { isSafeRosterRow } from "../chat-guard";
 import type { PlayerStats, RosterPlayer } from "@/nba/types";
 
 // Every tool returns a short string summary. State stays well inside Jev's
@@ -61,10 +62,9 @@ export async function getRoster(
 
   if (error) throw new Error(`get_roster failed: ${error.message}`);
 
-  const players = (data ?? []).map((row: Pick<RosterPlayer, "player_name" | "nba_team">) => ({
-    name: row.player_name,
-    team: row.nba_team,
-  }));
+  const players = ((data ?? []) as Pick<RosterPlayer, "player_name" | "nba_team">[])
+    .filter(isSafeRosterRow)
+    .map((row) => ({ name: row.player_name, team: row.nba_team }));
 
   const summary = players.length
     ? `The user's roster (${players.length} players): ${players
