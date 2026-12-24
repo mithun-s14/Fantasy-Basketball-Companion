@@ -155,8 +155,10 @@ export function AppShell({ userEmail, weekLabel, children }: Props) {
 
   return (
     <div
-      className="grid min-h-screen max-[900px]:grid-cols-1"
-      style={{ gridTemplateColumns: `${collapsed ? "64px" : "var(--sidebar-w)"} 1fr` }}
+      className={cn(
+        "grid min-h-screen grid-cols-1",
+        collapsed ? "min-[901px]:grid-cols-[64px_1fr]" : "min-[901px]:grid-cols-[var(--sidebar-w)_1fr]"
+      )}
     >
       {/* ── Sidebar ─────────────────────────────────────────────────────── */}
       <aside className="sticky top-0 flex h-screen flex-col overflow-hidden border-r border-[var(--border)] bg-[var(--surface)] max-[900px]:hidden">
