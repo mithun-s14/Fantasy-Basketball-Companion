@@ -3,6 +3,9 @@ import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { RosterClient } from "@/nba/components/RosterClient";
 import type { RosterPlayer } from "@/nba/types";
 
+// Server actions inherit this; reading screenshots can be slow
+export const maxDuration = 60;
+
 export default async function RosterPage() {
   const supabase = await createSupabaseServerClient();
 

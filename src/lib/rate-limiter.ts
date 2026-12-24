@@ -43,7 +43,7 @@ const redis = new Redis({
   retry: { retries: 0 }, // fail fast: a Redis error throws at once and the route returns 503
 });
 
-// One client for both limiters. It's a stateless HTTP client, so sharing it
+// One client for all limiters. It's a stateless HTTP client, so sharing it
 // across concurrent requests is safe.
 export const chatRateLimiter = new Ratelimit({
   redis,
@@ -54,6 +54,14 @@ export const chatRateLimiter = new Ratelimit({
   limiter: Ratelimit.slidingWindow(3, "60 s"),
   timeout: 300,
   prefix: "fantasy_chat", // namespaces the Redis keys for this limiter
+});
+
+// Roster screenshot scans, keyed on user id. Each one is a Gemini vision call.
+export const scanRateLimiter = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(5, "60 s"),
+  timeout: 300,
+  prefix: "roster_scan",
 });
 
 // Public NFL MCP endpoint (/api/nfl/mcp). An LLM makes several tool calls per answer.
