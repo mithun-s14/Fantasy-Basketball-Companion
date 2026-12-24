@@ -10,7 +10,7 @@ A Next.js app with tools for fantasy basketball and fantasy football. The NBA si
 - Schedule analyzer (`/analyzer`): pick a date range and see how many games each team plays, color-coded by volume, plus a calendar of who plays on each day of the current week. The schedule is scraped daily, and games that were moved or cancelled are dropped.
 - Pre-season projections (`/projections`): projected 2026–27 per-game averages for every player, with low/high ranges, last season's numbers, and 9-cat and points-league value. Filter by position.
 - Draft assistant (`/draft`): rankings tuned to your league's team count, format, categories, and roster slots, with punt toggles that rerank on the spot. Signed-in users save their league settings and can run a live snake draft board (`/draft/[id]`) that tracks picks.
-- Matchup (`/matchup`, sign-in required): enter your opponent's roster and get a category-by-category projection of who wins the week. Stats come from Basketball Reference and are refreshed daily.
+- Matchup (`/matchup`, sign-in required): save each opponent's roster, by name or from a screenshot, and get a category-by-category projection of who wins the week. Stats come from Basketball Reference and are refreshed daily.
 - My roster (`/roster`, sign-in required): add and remove players. Names are checked against the live NBA roster from the NBA Stats API, accented names included (Jokić, Vučević).
 - AI coach (`/chat`): a Gemini chat for trades, waivers, and lineups. If you're signed in, your roster goes into the prompt. It can also run as a tool-using agent; see [Decision engines](#decision-engines).
 

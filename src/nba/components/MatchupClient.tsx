@@ -16,14 +16,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { DateRangeSelector } from "@/nba/components/DateRangeSelector";
+import { OpponentPicker } from "@/nba/components/OpponentPicker";
+import { RosterScan } from "@/nba/components/RosterScan";
 import { MatchupProjectionTable } from "@/nba/components/MatchupProjectionTable";
 import { computeMatchup } from "@/nba/matchup";
 import { NBA_TEAMS } from "@/nba/constants";
 import {
   addOpponentPlayer,
+  addOpponentPlayers,
   removeOpponentPlayer,
 } from "@/app/(main)/matchup/actions";
-import type { RosterPlayer, OpponentPlayer, PlayerStats } from "@/nba/types";
+import type { Opponent, RosterPlayer, OpponentPlayer, PlayerStats } from "@/nba/types";
 import type { MatchupResult } from "@/nba/matchup";
 
 // --------------------------------------------------------------------------
@@ -190,7 +193,7 @@ function PlayerAutocomplete({
 }
 
 // I1: removed onSuccess prop — AddOpponentForm handles its own refresh
-function AddOpponentForm() {
+function AddOpponentForm({ opponentId }: { opponentId: string }) {
   const router = useRouter();
   const [state, formAction, isPending] = useActionState(addOpponentPlayer, null);
   const [resetKey, setResetKey] = useState(0);
@@ -207,6 +210,7 @@ function AddOpponentForm() {
 
   return (
     <form action={formAction} className="space-y-3">
+      <input type="hidden" name="opponent_id" value={opponentId} />
       <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-start">
         <div className="space-y-1.5">
           <Label>Player name</Label>
@@ -258,24 +262,30 @@ function RosterColumn({
   title,
   players,
   missingNames,
-  showAddForm,
+  opponentId,
   onRemove,
 }: {
   title: string;
   players: (RosterPlayer | OpponentPlayer)[];
   missingNames: Set<string>;
-  showAddForm?: boolean;
+  /** Set for an opponent's roster, which is edited here. */
+  opponentId?: string;
   onRemove?: (id: string) => void;
 }) {
   return (
     <div className="flex flex-col gap-4">
       <h2 className="text-sm font-semibold">{title} <span className="text-muted-foreground">({players.length})</span></h2>
 
-      {showAddForm && onRemove && (
+      {opponentId && (
         <div className="bg-card border border-border rounded-xl p-5">
           <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Add player</p>
           {/* I1: removed dead onSuccess={() => {}} prop */}
-          <AddOpponentForm />
+          <AddOpponentForm opponentId={opponentId} />
+          <RosterScan
+            rosterNames={players.map((p) => p.player_name)}
+            owner="their"
+            onAdd={(names) => addOpponentPlayers(opponentId, names)}
+          />
         </div>
       )}
 
@@ -295,7 +305,7 @@ function RosterColumn({
                   <AlertTriangle role="img" aria-label="No stats available" className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                 )}
               </div>
-              {showAddForm && onRemove && (
+              {onRemove && (
                 <RemoveOpponentButton playerId={player.id} onSuccess={() => onRemove(player.id)} />
               )}
             </div>
@@ -311,11 +321,19 @@ function RosterColumn({
 // --------------------------------------------------------------------------
 interface Props {
   userPlayers: RosterPlayer[];
+  opponents: Opponent[];
+  selectedOpponent: Opponent | null;
   opponentPlayers: OpponentPlayer[];
   allStats: PlayerStats[];
 }
 
-export function MatchupClient({ userPlayers, opponentPlayers, allStats }: Props) {
+export function MatchupClient({
+  userPlayers,
+  opponents,
+  selectedOpponent,
+  opponentPlayers,
+  allStats,
+}: Props) {
   const router = useRouter();
   // Default to the current fantasy week: Monday through Sunday
   const [startDate, setStartDate] = useState<Date | undefined>(() => startOfWeek(new Date(), { weekStartsOn: 1 }));
@@ -428,16 +446,27 @@ export function MatchupClient({ userPlayers, opponentPlayers, allStats }: Props)
               players={userPlayers}
               missingNames={missingUserNames}
             />
-            <RosterColumn
-              title={"Opponent's Roster"}
-              players={oppPlayers}
-              missingNames={missingOppNames}
-              showAddForm
-              onRemove={(id) => {
-                setOppPlayers((prev) => prev.filter((p) => p.id !== id));
-                router.refresh();
-              }}
-            />
+            {/* Keyed so a half-finished form or scan never carries over to another opponent */}
+            <div key={selectedOpponent?.id} className="flex flex-col gap-4">
+              <OpponentPicker opponents={opponents} selected={selectedOpponent} />
+              {selectedOpponent ? (
+                <RosterColumn
+                  title={selectedOpponent.name}
+                  players={oppPlayers}
+                  missingNames={missingOppNames}
+                  opponentId={selectedOpponent.id}
+                  onRemove={(id) => {
+                    setOppPlayers((prev) => prev.filter((p) => p.id !== id));
+                    router.refresh();
+                  }}
+                />
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Name your opponent, then add their players by name or from a screenshot. They stay saved for
+                  the next time you face them.
+                </p>
+              )}
+            </div>
           </div>
 
           {/* Projection table */}
@@ -445,10 +474,10 @@ export function MatchupClient({ userPlayers, opponentPlayers, allStats }: Props)
             <MatchupProjectionTable result={result} />
           ) : (
             <div className="bg-card rounded-xl border border-border p-10 text-center text-muted-foreground">
-              {allStats.length === 0
-                ? "No player stats available yet. Stats are seeded daily — check back tomorrow."
-                : userPlayers.length === 0 || oppPlayers.length === 0
+              {userPlayers.length === 0 || oppPlayers.length === 0
                 ? "Add players to both rosters to see the projection."
+                : allStats.length === 0
+                ? "No player stats available yet. Stats are seeded daily — check back tomorrow."
                 : "Loading game schedule\u2026"}
             </div>
           )}

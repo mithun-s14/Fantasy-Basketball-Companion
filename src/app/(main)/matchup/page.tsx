@@ -3,7 +3,15 @@ import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { MatchupClient } from "@/nba/components/MatchupClient";
 import type { RosterPlayer, OpponentPlayer, PlayerStats } from "@/nba/types";
 
-export default async function MatchupPage() {
+// Server actions inherit this; reading screenshots can be slow
+export const maxDuration = 60;
+
+export default async function MatchupPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ opponent?: string }>;
+}) {
+  const { opponent: requestedId } = await searchParams;
   const supabase = await createSupabaseServerClient();
 
   const {
@@ -11,20 +19,26 @@ export default async function MatchupPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/auth?next=/matchup");
 
-  const [{ data: userPlayers }, { data: opponentPlayers }] = await Promise.all([
+  const [{ data: userPlayers }, { data: opponents, error: opponentsError }] = await Promise.all([
     supabase
       .from("roster_players")
       .select("id, player_name, nba_team, created_at")
       .order("created_at", { ascending: false }),
     supabase
-      .from("opponent_players")
-      .select("id, player_name, nba_team, created_at")
-      .order("created_at", { ascending: false }),
+      .from("opponents")
+      .select("id, name, opponent_players(id, player_name, nba_team, created_at)")
+      .order("created_at", { ascending: false })
+      .order("created_at", { referencedTable: "opponent_players", ascending: false }),
   ]);
+  if (opponentsError) throw new Error(`Failed to load opponents: ${opponentsError.message}`);
+
+  // The newest opponent opens by default
+  const selected = opponents.find((o) => o.id === requestedId) ?? opponents[0] ?? null;
+  const opponentPlayers: OpponentPlayer[] = selected?.opponent_players ?? [];
 
   const allPlayerNames = [
     ...(userPlayers ?? []).map((p) => p.player_name),
-    ...(opponentPlayers ?? []).map((p) => p.player_name),
+    ...opponentPlayers.map((p) => p.player_name),
   ];
 
   const { data: stats } =
@@ -40,7 +54,9 @@ export default async function MatchupPage() {
   return (
     <MatchupClient
       userPlayers={(userPlayers as RosterPlayer[]) ?? []}
-      opponentPlayers={(opponentPlayers as OpponentPlayer[]) ?? []}
+      opponents={opponents.map(({ id, name }) => ({ id, name }))}
+      selectedOpponent={selected && { id: selected.id, name: selected.name }}
+      opponentPlayers={opponentPlayers}
       allStats={(stats as PlayerStats[]) ?? []}
     />
   );

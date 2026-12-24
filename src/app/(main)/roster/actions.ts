@@ -5,11 +5,10 @@ import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { z } from "zod";
 import { scanRateLimiter } from "@/lib/rate-limiter";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
-import { NBA_TEAMS, playerNameKey } from "@/nba/constants";
+import { NBA_TEAMS, PLAYER_NAME_REGEX } from "@/nba/constants";
 import { getActivePlayers } from "@/nba/nba-players";
-import { matchScan, type ScanRow } from "@/nba/roster-scan";
+import { matchScan, playersToAdd, type ScanRow } from "@/nba/roster-scan";
 
-const PLAYER_NAME_REGEX = /^\p{L}[\p{L}\p{M} .,'’\-]{1,59}$/u;
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -221,11 +220,10 @@ export async function addPlayers(
     ]);
     if (rosterError) return { error: "Could not load your current roster." };
 
-    const wanted = new Set(parsed.data);
-    const onRoster = new Set((existing ?? []).map((r) => playerNameKey(r.player_name)));
-    const toInsert = players
-      .filter((p) => wanted.has(p.name) && !onRoster.has(playerNameKey(p.name)))
-      .map((p) => ({ user_id: user.id, player_name: p.name, nba_team: p.team }));
+    const toInsert = playersToAdd(parsed.data, existing ?? [], players).map((p) => ({
+      user_id: user.id,
+      ...p,
+    }));
 
     if (toInsert.length > 0) {
       const { error } = await supabase.from("roster_players").insert(toInsert);

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ImageUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { addPlayers, scanRoster } from "@/app/(main)/roster/actions";
+import { scanRoster } from "@/app/(main)/roster/actions";
 import { playerNameKey } from "@/nba/constants";
 import type { ScanRow } from "@/nba/roster-scan";
 
@@ -31,7 +31,16 @@ type Status =
   | { step: "scanning" }
   | { step: "review"; rows: ScanRow[]; saving: boolean; error?: string };
 
-export function RosterScan({ rosterNames }: { rosterNames: string[] }) {
+export function RosterScan({
+  rosterNames,
+  owner,
+  onAdd,
+}: {
+  rosterNames: string[];
+  /** Whose roster this is, as the copy should say it. */
+  owner: "your" | "their";
+  onAdd: (names: string[]) => Promise<{ error: string } | { added: number }>;
+}) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<Status>({ step: "idle" });
@@ -77,7 +86,7 @@ export function RosterScan({ rosterNames }: { rosterNames: string[] }) {
 
   async function save(rows: ScanRow[]) {
     setStatus({ step: "review", rows, saving: true });
-    const result = await addPlayers([...picked]).catch(() => ({
+    const result = await onAdd([...picked]).catch(() => ({
       error: "Something went wrong. Please try again.",
     }));
     if ("error" in result) {
@@ -125,7 +134,7 @@ export function RosterScan({ rosterNames }: { rosterNames: string[] }) {
                   <span className="min-w-0">
                     <span className="block truncate text-sm">{o.name}</span>
                     <span className="block text-xs text-muted-foreground">
-                      {onRoster(o.name) ? "Already on your roster" : o.team}
+                      {onRoster(o.name) ? `Already on ${owner} roster` : o.team}
                     </span>
                   </span>
                 </label>
@@ -177,7 +186,7 @@ export function RosterScan({ rosterNames }: { rosterNames: string[] }) {
         {scanning ? "Reading screenshot…" : "Upload screenshots"}
       </Button>
       <p className="text-xs text-muted-foreground">
-        Up to {MAX_FILES} screenshots of your team from ESPN, Yahoo or any fantasy app. Images are read by
+        Up to {MAX_FILES} screenshots of {owner} team from ESPN, Yahoo or any fantasy app. Images are read by
         Google Gemini and not saved by this app.
       </p>
       <div aria-live="polite">

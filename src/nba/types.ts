@@ -33,6 +33,12 @@ export interface PlayerStats {
   updated_at: string;
 }
 
+/** A saved opponent; their players are OpponentPlayer rows. */
+export interface Opponent {
+  id: string;
+  name: string;
+}
+
 export interface OpponentPlayer {
   id: string;
   player_name: string;

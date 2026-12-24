@@ -99,3 +99,6 @@ export function playerNameKey(name: string): string {
     .replace(/\s+(jr|sr|ii|iii|iv)\.?$/, "")
     .replace(/[^a-z]/g, "");
 }
+
+/** What a hand-typed player name may contain. */
+export const PLAYER_NAME_REGEX = /^\p{L}[\p{L}\p{M} .,'’\-]{1,59}$/u;

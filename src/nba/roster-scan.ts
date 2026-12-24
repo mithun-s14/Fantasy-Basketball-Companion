@@ -19,6 +19,19 @@ export interface ScanRow {
   certain: boolean;
 }
 
+/** The known players among `names`, minus those already in `current`. */
+export function playersToAdd(
+  names: string[],
+  current: { player_name: string }[],
+  players: PlayerOption[]
+): { player_name: string; nba_team: string }[] {
+  const wanted = new Set(names);
+  const taken = new Set(current.map((r) => playerNameKey(r.player_name)));
+  return players
+    .filter((p) => wanted.has(p.name) && !taken.has(playerNameKey(p.name)))
+    .map((p) => ({ player_name: p.name, nba_team: p.team }));
+}
+
 /** "LeBron James" -> "L James", the way fantasy apps shorten names. */
 const shorten = (name: string) => name.replace(/^(\p{L})\S*/u, "$1");
 

@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { RosterScan } from "@/nba/components/RosterScan";
-import { addPlayer, removePlayer } from "@/app/(main)/roster/actions";
+import { addPlayer, addPlayers, removePlayer } from "@/app/(main)/roster/actions";
 import { NBA_TEAMS } from "@/nba/constants";
 import type { RosterPlayer } from "@/nba/types";
 
@@ -359,7 +359,11 @@ export function RosterClient({ initialPlayers }: Props) {
         <Panel title="Add a player" className="self-start">
           <div className="p-4">
             <AddPlayerForm onSuccess={() => {}} />
-            <RosterScan rosterNames={players.map((p) => p.player_name)} />
+            <RosterScan
+              rosterNames={players.map((p) => p.player_name)}
+              owner="your"
+              onAdd={addPlayers}
+            />
           </div>
         </Panel>
 
