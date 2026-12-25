@@ -35,7 +35,7 @@ export function HeaderTip({
             </span>
           )}
         </TooltipTrigger>
-        <TooltipContent className="max-w-64">{tip}</TooltipContent>
+        <TooltipContent className="max-w-64 text-center text-pretty">{tip}</TooltipContent>
       </Tooltip>
     </TooltipProvider>
   );
