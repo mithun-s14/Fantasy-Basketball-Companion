@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { HeaderTip } from "@/nfl/HeaderTip";
 import {
   BASES,
   type Basis,
@@ -105,30 +106,32 @@ export default async function KickersPage({
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="w-12 pl-5 text-xs uppercase tracking-wider">#</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Kicker (team)</TableHead>
-                  <TableHead className="text-xs uppercase tracking-wider">Conditions</TableHead>
+                  <TableHead className="text-xs uppercase tracking-wider">
+                    <HeaderTip tip="Dome or outdoors, plus the forecast once it's a few days out. Wind and rain make field goals harder.">Conditions</HeaderTip>
+                  </TableHead>
                   {(
                     [
-                      ["impliedTotal", "Implied", ""],
-                      ["teamFga", "Team FGA", ""],
-                      ["oppFgmAllowed", "Opp FGM allowed", ""],
-                      ["teamRzTd", "RZ TD%", ""],
-                      ["oppRzTdAllowed", "Opp RZ TD% allowed", "pr-5"],
+                      ["impliedTotal", "Implied", "Points Vegas expects the kicker's team to score, from the spread and over/under. Blank until a line is posted.", ""],
+                      ["teamFga", "Team FGA", "Field goals the kicker's team attempts per game.", ""],
+                      ["oppFgmAllowed", "Opp FGM allowed", "Field goals made per game against this opponent.", ""],
+                      ["teamRzTd", "RZ TD%", "Share of the team's red zone trips (inside the 20) that end in a touchdown. Lower means more drives settle for field goals.", ""],
+                      ["oppRzTdAllowed", "Opp RZ TD% allowed", "Share of red zone trips against this opponent that end in a touchdown. Lower means more drives settle for field goals.", "pr-5"],
                     ] as const
-                  ).map(([key, label, pad]) => (
+                  ).map(([key, label, tip, pad]) => (
                     <TableHead
                       key={key}
                       aria-sort={sort === key ? (dir === "asc" ? "ascending" : "descending") : undefined}
                       className={cn("text-right text-xs uppercase tracking-wider", pad)}
                     >
                       {/* First click sorts highest first; clicking the active column flips it. */}
-                      <Link
+                      <HeaderTip
                         href={href({ sort: key, dir: sort === key && dir === "desc" ? "asc" : "desc" })}
-                        scroll={false}
-                        className={cn("inline-flex items-center gap-1 hover:text-foreground", sort === key && "text-primary")}
+                        tip={tip}
+                        className={cn(sort === key && "text-primary")}
                       >
                         {label}
                         {sort === key && (dir === "desc" ? <ArrowDown className="h-3 w-3" /> : <ArrowUp className="h-3 w-3" />)}
-                      </Link>
+                      </HeaderTip>
                     </TableHead>
                   ))}
                 </TableRow>

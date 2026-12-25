@@ -6,12 +6,12 @@ export const RECEIVERS_URL = "https://football.razzball.com/wide-receiver-fantas
 // Razzball's numeric columns after Player/Pos/Team, in page order. The "%" columns are the
 // share of the player's fantasy points scored from that alignment, NOT the share of snaps.
 export const COLUMNS = [
-  ["games", "Games"],
-  ["ppg", "PPG"],
-  ["slot_ppg", "Slot PPG"],
-  ["slot_pct", "Slot share"],
-  ["wide_ppg", "Wide PPG"],
-  ["wide_pct", "Wide share"],
+  ["games", "Games", "Games played this season."],
+  ["ppg", "PPG", "Fantasy points per game this season."],
+  ["slot_ppg", "Slot PPG", "Fantasy points per game scored when lined up in the slot (inside, near the offensive line)."],
+  ["slot_pct", "Slot share", "Share of the player's fantasy points scored from the slot. This is points, not snaps."],
+  ["wide_ppg", "Wide PPG", "Fantasy points per game scored when lined up out wide (near the sideline)."],
+  ["wide_pct", "Wide share", "Share of the player's fantasy points scored from out wide. This is points, not snaps."],
 ] as const;
 export type ReceiverKey = (typeof COLUMNS)[number][0];
 export type ReceiverRow = { player: string; team: string } & Record<ReceiverKey, number | null>;
@@ -71,15 +71,15 @@ export const NFLVERSE = {
   games: "https://github.com/nflverse/nfldata/raw/master/data/games.csv",
 };
 export const USAGE_COLUMNS = [
-  ["snap_pct", "Snap %"],
-  ["tgt_pg", "Tgt/G"],
-  ["tgt_pct", "Tgt share"],
-  ["tgt_l3_pct", "Tgt share L3"],
-  ["air_pct", "Air yd share"],
-  ["team_total", "Team total"],
-  ["opp_wr_ppg", "Opp WR PPG allowed"],
-  ["opp_slot_ppg", "Opp slot PPG allowed"],
-  ["opp_wide_ppg", "Opp wide PPG allowed"],
+  ["snap_pct", "Snap %", "Share of the team's offensive snaps the player was on the field for, averaged over games played."],
+  ["tgt_pg", "Tgt/G", "Targets per game: passes thrown to the player."],
+  ["tgt_pct", "Tgt share", "Share of the team's targets that went to the player, averaged over the season."],
+  ["tgt_l3_pct", "Tgt share L3", "Target share over the player's last 3 games. Compare with Tgt share to spot a changing role."],
+  ["air_pct", "Air yd share", "Share of the team's air yards. Air yards are how far passes travel past the line of scrimmage, caught or not."],
+  ["team_total", "Team total", "Points Vegas expects the player's team to score this week, from the spread and over/under."],
+  ["opp_wr_ppg", "Opp WR PPG allowed", "PPR points per game this week's opponent allows to all WRs combined. Higher is a better matchup."],
+  ["opp_slot_ppg", "Opp slot PPG allowed", "PPR points per game this week's opponent allows to WRs in the slot. Higher is a better matchup."],
+  ["opp_wide_ppg", "Opp wide PPG allowed", "PPR points per game this week's opponent allows to WRs out wide. Higher is a better matchup."],
 ] as const;
 export type UsageKey = (typeof USAGE_COLUMNS)[number][0];
 export type Usage = { opp: string | null } & Record<UsageKey, number | null>;

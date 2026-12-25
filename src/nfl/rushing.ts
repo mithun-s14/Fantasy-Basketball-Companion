@@ -8,14 +8,14 @@ export const RUSHERS_URL = "https://football.razzball.com/zonevsgap/";
 export const RUSH_DEFENSE_URL = "https://football.razzball.com/defensezonevsgap/";
 
 export const RUSH_COLUMNS = [
-  ["games", "Games"],
-  ["zone_att", "Zone att"],
-  ["zone_pct", "Zone %"],
-  ["opp_zone_ypg", "Opp zone yds/G allowed"],
-  ["gap_att", "Gap att"],
-  ["gap_pct", "Gap %"],
-  ["opp_gap_ypg", "Opp gap yds/G allowed"],
-  ["total_att", "Total att"],
+  ["games", "Games", "Games played this season."],
+  ["zone_att", "Zone att", "Carries on zone runs this season. Linemen block an area and the back picks the hole."],
+  ["zone_pct", "Zone %", "Share of the player's carries that were zone runs."],
+  ["opp_zone_ypg", "Opp zone yds/G allowed", "Rushing yards per game this week's opponent allows on zone runs. Higher is a better matchup."],
+  ["gap_att", "Gap att", "Carries on gap runs (power/man) this season. Linemen block set defenders to open one planned hole."],
+  ["gap_pct", "Gap %", "Share of the player's carries that were gap runs."],
+  ["opp_gap_ypg", "Opp gap yds/G allowed", "Rushing yards per game this week's opponent allows on gap runs. Higher is a better matchup."],
+  ["total_att", "Total att", "All carries this season: zone, gap and other runs."],
 ] as const;
 export type RushKey = (typeof RUSH_COLUMNS)[number][0];
 export type RushRow = { player: string; team: string; opp: string | null } & Record<RushKey, number | null>;

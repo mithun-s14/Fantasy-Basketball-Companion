@@ -9,25 +9,25 @@ export const POSITIONS = ["QB", "RB", "WR", "TE"] as const;
 export type Position = (typeof POSITIONS)[number];
 
 export const ALLOWED_COLUMNS = [
-  ["games", "Games"],
-  ["ppg", "PPR pts/G allowed"],
-  ["ppg_l3", "Last 3"],
-  ["vs_avg", "vs avg/G"],
+  ["games", "Games", "Games this defense has played this season."],
+  ["ppg", "PPR pts/G allowed", "PPR fantasy points per game this defense allows to the whole position group. Higher is a better matchup."],
+  ["ppg_l3", "Last 3", "PPR fantasy points per game allowed over this defense's last 3 games."],
+  ["vs_avg", "vs avg/G", "Points per game the players it faced scored above (+) or below (−) their own averages in their other games. Adjusts for the quality of players faced."],
 ] as const;
 
 export const STAT_COLUMNS = [
-  ["attempts", "Pass att"],
-  ["completions", "Cmp"],
-  ["passing_yards", "Pass yds"],
-  ["passing_tds", "Pass TD"],
-  ["passing_interceptions", "INT"],
-  ["carries", "Rush att"],
-  ["rushing_yards", "Rush yds"],
-  ["rushing_tds", "Rush TD"],
-  ["targets", "Tgt"],
-  ["receptions", "Rec"],
-  ["receiving_yards", "Rec yds"],
-  ["receiving_tds", "Rec TD"],
+  ["attempts", "Pass att", "Pass attempts per game against this defense by the whole position group."],
+  ["completions", "Cmp", "Completed passes per game against this defense by the whole position group."],
+  ["passing_yards", "Pass yds", "Passing yards per game against this defense by the whole position group."],
+  ["passing_tds", "Pass TD", "Passing touchdowns per game against this defense by the whole position group."],
+  ["passing_interceptions", "INT", "Interceptions thrown per game against this defense by the whole position group."],
+  ["carries", "Rush att", "Rushing attempts per game against this defense by the whole position group."],
+  ["rushing_yards", "Rush yds", "Rushing yards per game against this defense by the whole position group."],
+  ["rushing_tds", "Rush TD", "Rushing touchdowns per game against this defense by the whole position group."],
+  ["targets", "Tgt", "Targets (passes thrown to a player) per game against this defense by the whole position group."],
+  ["receptions", "Rec", "Catches per game against this defense by the whole position group."],
+  ["receiving_yards", "Rec yds", "Receiving yards per game against this defense by the whole position group."],
+  ["receiving_tds", "Rec TD", "Receiving touchdowns per game against this defense by the whole position group."],
 ] as const;
 export type StatKey = (typeof STAT_COLUMNS)[number][0];
 

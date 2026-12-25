@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { cn } from "@/lib/utils";
+import { HeaderTip } from "@/nfl/HeaderTip";
 import { COLUMNS, DEFAULT_SORT, type DstDoc, PRESETS, type Preset, loadDstDoc, sortTeams } from "@/nfl/dst";
 
 type Params = { scoring?: string; sort?: string; dir?: string; home?: string; flag?: string };
@@ -112,14 +113,16 @@ export default async function DstPage({ searchParams }: { searchParams: Promise<
                       const nextDir = active ? (dir === "asc" ? "desc" : "asc") : firstDir;
                       return (
                         <th key={c.key} aria-sort={active ? (dir === "asc" ? "ascending" : "descending") : undefined} className={cn("whitespace-nowrap px-2 py-2 font-medium", c.key === "qb" ? "text-left" : "text-right")}>
-                          <Link href={href({ sort: c.key, dir: nextDir })} scroll={false} title={c.title} className={cn("inline-flex items-center gap-1 hover:text-foreground", active && "text-primary")}>
+                          <HeaderTip tip={c.title} href={href({ sort: c.key, dir: nextDir })} className={cn(active && "text-primary")}>
                             {c.label}
                             {active && (dir === "desc" ? <ArrowDown className="h-3 w-3" /> : <ArrowUp className="h-3 w-3" />)}
-                          </Link>
+                          </HeaderTip>
                         </th>
                       );
                     })}
-                    <th className="px-3 py-2 text-left font-medium">Flags</th>
+                    <th className="px-3 py-2 text-left font-medium">
+                      <HeaderTip tip="Rule-based notes on the matchup. Each one is explained below the table.">Flags</HeaderTip>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>

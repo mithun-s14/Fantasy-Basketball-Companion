@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { HeaderTip } from "@/nfl/HeaderTip";
 import { COLUMNS, COVERAGE_URL, type CoverageKey, loadCoverage, TENDENCIES_URL } from "@/nfl/coverage";
 
 export default async function CoveragePage({
@@ -52,21 +53,21 @@ export default async function CoveragePage({
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="w-12 pl-5 text-xs uppercase tracking-wider">#</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Defense</TableHead>
-                  {COLUMNS.map(([key, label], i) => (
+                  {COLUMNS.map(([key, label, tip], i) => (
                     <TableHead
                       key={key}
                       aria-sort={sort === key ? (dir === "asc" ? "ascending" : "descending") : undefined}
                       className={cn("text-right text-xs uppercase tracking-wider", i === COLUMNS.length - 1 && "pr-5")}
                     >
                       {/* First click sorts highest first; clicking the active column flips it. */}
-                      <Link
+                      <HeaderTip
                         href={`?${new URLSearchParams({ sort: key, dir: sort === key && dir === "desc" ? "asc" : "desc" })}`}
-                        scroll={false}
-                        className={cn("inline-flex items-center gap-1 hover:text-foreground", sort === key && "text-primary")}
+                        tip={tip}
+                        className={cn(sort === key && "text-primary")}
                       >
                         {label}
                         {sort === key && (dir === "desc" ? <ArrowDown className="h-3 w-3" /> : <ArrowUp className="h-3 w-3" />)}
-                      </Link>
+                      </HeaderTip>
                     </TableHead>
                   ))}
                 </TableRow>

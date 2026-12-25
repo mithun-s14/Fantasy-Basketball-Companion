@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { HeaderTip } from "@/nfl/HeaderTip";
 import { ALLOWED_COLUMNS, POSITION_STATS, POSITIONS, STAT_COLUMNS, loadPositionAllowed, type AllowedKey, type Position } from "@/nfl/position-allowed";
 
 const fmt = (key: AllowedKey, v: number | null) =>
@@ -76,21 +77,23 @@ export default async function MatchupsPage({
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="w-12 pl-5 text-xs uppercase tracking-wider">#</TableHead>
                   <TableHead className="text-xs uppercase tracking-wider">Defense</TableHead>
-                  <TableHead className="text-xs uppercase tracking-wider">Faces</TableHead>
-                  {COLUMNS.map(([key, label], i) => (
+                  <TableHead className="text-xs uppercase tracking-wider">
+                    <HeaderTip tip="The offense this defense plays next. @ means an away game.">Faces</HeaderTip>
+                  </TableHead>
+                  {COLUMNS.map(([key, label, tip], i) => (
                     <TableHead
                       key={key}
                       aria-sort={sort === key ? (dir === "asc" ? "ascending" : "descending") : undefined}
                       className={cn("text-right text-xs uppercase tracking-wider", i === COLUMNS.length - 1 && "pr-5")}
                     >
-                      <Link
+                      <HeaderTip
                         href={href({ sort: key, dir: sort === key && dir === "desc" ? "asc" : "desc" })}
-                        scroll={false}
-                        className={cn("inline-flex items-center gap-1 hover:text-foreground", sort === key && "text-primary")}
+                        tip={tip}
+                        className={cn(sort === key && "text-primary")}
                       >
                         {label}
                         {sort === key && (dir === "desc" ? <ArrowDown className="h-3 w-3" /> : <ArrowUp className="h-3 w-3" />)}
-                      </Link>
+                      </HeaderTip>
                     </TableHead>
                   ))}
                 </TableRow>
