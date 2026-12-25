@@ -250,7 +250,7 @@ export default function ChatPage() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              sendMessage(input);
+              void sendMessage(input);
             }}
             className="flex items-center gap-3"
           >

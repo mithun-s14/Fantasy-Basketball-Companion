@@ -14,9 +14,6 @@ const INPUT =
 const LABEL = "text-[11px] text-[var(--text-3)]";
 const BTN_PRIMARY =
   "flex h-8 w-full items-center justify-center rounded-md bg-[var(--accent)] px-3 text-[13px] font-medium text-white transition hover:brightness-110 disabled:opacity-60";
-const BTN_OUTLINE =
-  "flex h-8 w-full items-center justify-center gap-2 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-[13px] font-medium text-[var(--text)] transition hover:bg-[var(--surface-hover)] disabled:opacity-60";
-
 function Field({
   id,
   label,

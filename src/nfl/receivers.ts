@@ -98,9 +98,15 @@ export function parseCsv(text: string): Rec[] {
       else if (text[i + 1] === '"') field += text[++i];
       else quoted = false;
     } else if (c === '"') quoted = true;
-    else if (c === ",") (row.push(field), (field = ""));
-    else if (c === "\n") (row.push(field), rows.push(row), (row = []), (field = ""));
-    else if (c !== "\r") field += c;
+    else if (c === ",") {
+      row.push(field);
+      field = "";
+    } else if (c === "\n") {
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = "";
+    } else if (c !== "\r") field += c;
   }
   if (field || row.length) rows.push([...row, field]);
   const [head, ...body] = rows;

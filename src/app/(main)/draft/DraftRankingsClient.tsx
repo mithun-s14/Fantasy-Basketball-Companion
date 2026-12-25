@@ -61,7 +61,7 @@ export function DraftRankingsClient({ pool, initialSettings, signedIn, activeDra
         categories: settings.categories,
         punts: activePunts,
       }),
-    [pool.players, settings, punts], // activePunts derives from these two
+    [pool.players, settings, punts], // eslint-disable-line react-hooks/exhaustive-deps -- activePunts derives from settings and punts
   );
 
   const visible = useMemo(() => {

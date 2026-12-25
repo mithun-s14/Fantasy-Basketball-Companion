@@ -112,7 +112,7 @@ export function DraftBoardClient({ draftId, pool, settings, initialPunts, initia
         categories: settings.categories,
         punts: activePunts,
       }),
-    [pool.players, settings, punts], // activePunts derives from these
+    [pool.players, settings, punts], // eslint-disable-line react-hooks/exhaustive-deps -- activePunts and teamCount derive from settings and punts
   );
   const byName = useMemo(() => new Map(ranked.map((r) => [r.player.name, r])), [ranked]);
   const adpRankOf = useMemo(() => adpRanks(ranked), [ranked]);
@@ -158,7 +158,7 @@ export function DraftBoardClient({ draftId, pool, settings, initialPunts, initia
       .slice(0, 3)
       .filter((r) => r.rank > teamCount / 2);
     return { ranks, weakest };
-  }, [complete, picks, byName, teamCount, settings, punts]); // activePunts derives from punts
+  }, [complete, picks, byName, teamCount, settings, punts]); // eslint-disable-line react-hooks/exhaustive-deps -- activePunts derives from settings and punts
 
   const [saveResult, setSaveResult] = useState<SaveRosterResult | null>(null);
   const [saving, startSaving] = useTransition();

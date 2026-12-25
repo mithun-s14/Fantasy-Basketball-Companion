@@ -36,7 +36,7 @@ vi.mock("@/lib/supabase-server", () => ({
   })),
 }));
 
-import { signInWithGoogle } from "@/app/auth/actions";
+import { login, logout, signInWithGoogle, signup } from "@/app/auth/actions";
 
 describe("signInWithGoogle", () => {
   const emptyFormData = new FormData();
@@ -96,5 +96,61 @@ describe("signInWithGoogle", () => {
     });
 
     delete process.env.NEXT_PUBLIC_SITE_URL;
+  });
+});
+
+const form = (fields: Record<string, string>) => {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(fields)) fd.set(k, v);
+  return fd;
+};
+
+describe("login", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("normalizes the email, leaves the password alone, and redirects to /roster", async () => {
+    mockSignInWithPassword.mockResolvedValue({ error: null });
+    await expect(login(null, form({ email: " Me@Example.com ", password: " Pass 1 " }))).rejects.toThrow("NEXT_REDIRECT:/roster");
+    expect(mockSignInWithPassword).toHaveBeenCalledWith({ email: "me@example.com", password: " Pass 1 " });
+  });
+
+  it("hides the reason a login failed", async () => {
+    mockSignInWithPassword.mockResolvedValue({ error: new Error("User not found") });
+    expect(await login(null, form({ email: "a@b.co", password: "x" }))).toEqual({ error: "Invalid email or password." });
+  });
+
+  it("rejects missing fields without calling Supabase", async () => {
+    expect(await login(null, form({ email: "a@b.co" }))).toHaveProperty("error");
+    expect(mockSignInWithPassword).not.toHaveBeenCalled();
+  });
+});
+
+describe("signup", () => {
+  beforeEach(() => vi.clearAllMocks());
+  const ok = { email: "a@b.co", password: "passw0rd", confirm: "passw0rd" };
+
+  it("creates the account and redirects to /roster", async () => {
+    mockSignUp.mockResolvedValue({ error: null });
+    await expect(signup(null, form(ok))).rejects.toThrow("NEXT_REDIRECT:/roster");
+    expect(mockSignUp).toHaveBeenCalledWith({ email: "a@b.co", password: "passw0rd" });
+  });
+
+  it.each([
+    ["a bad email", { email: "nope" }, /valid email/],
+    ["a short password", { password: "a1", confirm: "a1" }, /8–72/],
+    ["a password without a digit", { password: "password", confirm: "password" }, /number/],
+    ["a password over bcrypt's 72 characters", { password: "a1".repeat(37), confirm: "a1".repeat(37) }, /8–72/],
+    ["mismatched passwords", { confirm: "passw0rd2" }, /do not match/],
+  ])("rejects %s without calling Supabase", async (_case, change, message) => {
+    expect(await signup(null, form({ ...ok, ...change }))).toEqual({ error: expect.stringMatching(message) });
+    expect(mockSignUp).not.toHaveBeenCalled();
+  });
+});
+
+describe("logout", () => {
+  it("signs out, then goes home", async () => {
+    mockSignOut.mockResolvedValue({ error: null });
+    await expect(logout()).rejects.toThrow("NEXT_REDIRECT:/");
+    expect(mockSignOut).toHaveBeenCalled();
   });
 });
