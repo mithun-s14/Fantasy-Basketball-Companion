@@ -29,7 +29,7 @@ const BBREF_ABR_TO_FULL: Record<string, string> = {
   GSW: "Golden State Warriors",
   HOU: "Houston Rockets",
   IND: "Indiana Pacers",
-  LAC: "LA Clippers",
+  LAC: "Los Angeles Clippers",
   LAL: "Los Angeles Lakers",
   MEM: "Memphis Grizzlies",
   MIA: "Miami Heat",
@@ -49,6 +49,7 @@ const BBREF_ABR_TO_FULL: Record<string, string> = {
   WAS: "Washington Wizards",
   BRK: "Brooklyn Nets",
   CHO: "Charlotte Hornets",
+  PHO: "Phoenix Suns",
 };
 
 interface StatRow {

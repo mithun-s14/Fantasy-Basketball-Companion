@@ -40,6 +40,17 @@ describe("GET /auth/callback", () => {
     expect(res.redirectUrl).toBe("http://localhost:3000/matchup");
   });
 
+  it.each(["https://evil.com", "//evil.com", "/\\evil.com", "javascript:alert(1)", "http://"])(
+    "ignores a next param that leaves the site: %s",
+    async (next) => {
+      mockExchangeCodeForSession.mockResolvedValue({ error: null });
+      const req = new Request(`http://localhost:3000/auth/callback?code=xyz&next=${encodeURIComponent(next)}`);
+
+      const res = await GET(req) as unknown as { redirectUrl: string };
+      expect(res.redirectUrl).toBe("http://localhost:3000/roster");
+    },
+  );
+
   it("redirects to /auth?error=oauth_failed when no code is present", async () => {
     const req = new Request("http://localhost:3000/auth/callback");
 

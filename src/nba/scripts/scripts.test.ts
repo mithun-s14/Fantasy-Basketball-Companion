@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { NBA_TEAMS } from "../constants";
 
 // Each script runs on import, so these tests drive the whole script: fake pages
 // in, database writes out.
@@ -153,6 +154,14 @@ describe("scrape-stats", () => {
         { player_name: "Nic Claxton", nba_team: "Brooklyn Nets", gp: 40, pts: 0 },
       ],
     });
+  });
+
+  it("stores every Basketball-Reference team under its NBA_TEAMS name", async () => {
+    const codes = "ATL BOS BRK CHI CHO CLE DAL DEN DET GSW HOU IND LAC LAL MEM MIA MIL MIN NOP NYK OKC ORL PHI PHO POR SAC SAS TOR UTA WAS";
+    pages = () => ({ body: statPage(...codes.split(" ").map((c) => ({ name_display: `Player ${c}`, team_name_abbr: c }))) });
+    await run(script, ["2026-27"], logged("Done."));
+    const teams = (db.writes[0].rows as { nba_team: string }[]).map((r) => r.nba_team);
+    expect(teams.sort()).toEqual([...NBA_TEAMS].sort());
   });
 
   it.each([
