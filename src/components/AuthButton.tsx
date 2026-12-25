@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { logout } from "@/app/auth/actions";
@@ -10,10 +11,11 @@ interface Props {
 }
 
 export function AuthButton({ userEmail }: Props) {
+  const pathname = usePathname();
   if (!userEmail) {
     return (
       <Link
-        href="/auth"
+        href={`/auth?next=${encodeURIComponent(pathname)}`}
         className="inline-flex h-8 flex-none items-center whitespace-nowrap rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground transition-colors hover:brightness-110"
       >
         Log In

@@ -1,7 +1,8 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { AUTH_NEXT_COOKIE, safeNext } from "@/lib/safe-next";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 
 export async function login(
@@ -23,7 +24,7 @@ export async function login(
     return { error: "Invalid email or password." };
   }
 
-  redirect("/roster");
+  redirect(safeNext(formData.get("next")));
 }
 
 export async function signup(
@@ -58,7 +59,7 @@ export async function signup(
     return { error: error.message };
   }
 
-  redirect("/roster");
+  redirect(safeNext(formData.get("next")));
 }
 
 export async function logout(): Promise<never> {
@@ -69,7 +70,7 @@ export async function logout(): Promise<never> {
 
 export async function signInWithGoogle(
   _prevState: { error: string } | null,
-  _formData: FormData
+  formData: FormData
 ): Promise<{ error: string } | never> {
   const headersList = await headers();
   // x-forwarded-host is set by Vercel and proxies; fall back to host
@@ -90,6 +91,15 @@ export async function signInWithGoogle(
   if (error || !data.url) {
     return { error: "Could not initiate Google sign-in. Please try again." };
   }
+
+  // A cookie, not a query param on redirectTo: Supabase only accepts allowlisted redirect URLs.
+  (await cookies()).set(AUTH_NEXT_COOKIE, safeNext(formData.get("next")), {
+    path: "/auth",
+    maxAge: 600,
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+  });
 
   redirect(data.url);
 }

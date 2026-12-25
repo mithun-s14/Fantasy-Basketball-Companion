@@ -14,7 +14,10 @@ const mockRedirect = vi.hoisted(() => vi.fn((url: string): never => {
 
 vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 
+const mockSetCookie = vi.hoisted(() => vi.fn());
+
 vi.mock("next/headers", () => ({
+  cookies: async () => ({ set: mockSetCookie }),
   headers: vi.fn(async () => ({
     get: (key: string) => {
       if (key === "x-forwarded-host") return null;
@@ -144,6 +147,27 @@ describe("signup", () => {
   ])("rejects %s without calling Supabase", async (_case, change, message) => {
     expect(await signup(null, form({ ...ok, ...change }))).toEqual({ error: expect.stringMatching(message) });
     expect(mockSignUp).not.toHaveBeenCalled();
+  });
+});
+
+describe("returning to the page they came from", () => {
+  beforeEach(() => vi.clearAllMocks());
+  const fields = { email: "a@b.co", password: "passw0rd", confirm: "passw0rd" };
+
+  it.each([
+    ["/matchup?opponent=1", "/matchup?opponent=1"],
+    ["https://evil.com", "/roster"],
+  ])("next=%s goes to %s", async (next, expected) => {
+    mockSignInWithPassword.mockResolvedValue({ error: null });
+    mockSignUp.mockResolvedValue({ error: null });
+    mockSignInWithOAuth.mockResolvedValue({ data: { url: "https://accounts.google.com/x" }, error: null });
+
+    await expect(login(null, form({ ...fields, next }))).rejects.toThrow();
+    await expect(signup(null, form({ ...fields, next }))).rejects.toThrow();
+    expect(mockRedirect.mock.calls).toEqual([[expected], [expected]]);
+
+    await expect(signInWithGoogle(null, form({ next }))).rejects.toThrow("accounts.google.com");
+    expect(mockSetCookie).toHaveBeenCalledWith("auth_next", expected, expect.objectContaining({ httpOnly: true, path: "/auth" }));
   });
 });
 

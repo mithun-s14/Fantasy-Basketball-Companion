@@ -30,7 +30,7 @@ beforeEach(() => {
 });
 
 describe("signed out", () => {
-  it.each(["/roster", "/matchup", "/draft/abc"])("%s redirects to /auth and remembers the page", async (path) => {
+  it.each(["/roster", "/matchup?opponent=1&x=2", "/draft/abc"])("%s redirects to /auth and remembers the page", async (path) => {
     expect(await location(path)).toBe(`http://localhost:3000/auth?next=${encodeURIComponent(path)}`);
   });
 
@@ -48,8 +48,13 @@ describe("signed in", () => {
     expect(await location(path)).toBeNull();
   });
 
-  it("/auth redirects to /roster without the next param", async () => {
-    expect(await location("/auth?next=/matchup")).toBe("http://localhost:3000/roster");
+  it.each([
+    ["/auth", "/roster"],
+    ["/auth?next=/matchup", "/matchup"],
+    ["/auth?next=//evil.com", "/roster"],
+    ["/auth?next=/auth", "/roster"], // would loop
+  ])("%s goes to %s", async (path, expected) => {
+    expect(await location(path)).toBe(`http://localhost:3000${expected}`);
   });
 
   it("passes refreshed session cookies to the browser", async () => {

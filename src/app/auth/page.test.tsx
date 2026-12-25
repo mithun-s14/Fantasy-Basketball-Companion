@@ -89,4 +89,16 @@ describe("AuthPage", () => {
     renderAuthPage();
     expect(screen.getByText("or")).toBeInTheDocument();
   });
+
+  it.each(["", "tab=signup&"])("carries the page to return to through every form and link (%s)", (tab) => {
+    vi.mocked(useSearchParams).mockReturnValue(
+      new URLSearchParams(`${tab}next=/matchup?opponent=1`) as ReturnType<typeof useSearchParams>
+    );
+    const { container } = renderAuthPage();
+    const forms = [...container.querySelectorAll("form")];
+    expect(forms.map((f) => new FormData(f).get("next"))).toEqual(["/matchup?opponent=1", "/matchup?opponent=1"]);
+    const links = screen.getAllByRole("link").map((a) => a.getAttribute("href")!).filter((h) => h.startsWith("/auth"));
+    expect(links).toHaveLength(3);
+    for (const h of links) expect(new URL(h, "http://x").searchParams.get("next")).toBe("/matchup?opponent=1");
+  });
 });

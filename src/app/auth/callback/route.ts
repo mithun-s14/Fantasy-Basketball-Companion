@@ -1,21 +1,25 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { AUTH_NEXT_COOKIE, safeNext } from "@/lib/safe-next";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
-  // Only follow `next` within this site; "//evil.com" and full URLs resolve elsewhere.
-  const next = url.searchParams.get("next") ?? "/roster";
-  const target = URL.canParse(next, url.origin) ? new URL(next, url.origin) : null;
-  const destination = target?.origin === url.origin ? target : new URL("/roster", url.origin);
+  const cookieStore = await cookies();
+  const next = safeNext(url.searchParams.get("next") ?? cookieStore.get(AUTH_NEXT_COOKIE)?.value);
+  cookieStore.delete({ name: AUTH_NEXT_COOKIE, path: "/auth" });
 
   if (code) {
     const supabase = await createSupabaseServerClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
-      return NextResponse.redirect(destination);
+      return NextResponse.redirect(new URL(next, url.origin));
     }
   }
 
-  return NextResponse.redirect(new URL("/auth?error=oauth_failed", url.origin));
+  // Keep `next` so another attempt still returns to the right page.
+  const retry = new URL("/auth?error=oauth_failed", url.origin);
+  retry.searchParams.set("next", next);
+  return NextResponse.redirect(retry);
 }

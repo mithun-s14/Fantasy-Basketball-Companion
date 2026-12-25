@@ -18,6 +18,8 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+vi.mock("next/navigation", () => ({ usePathname: () => "/nfl/kickers" }));
+
 vi.mock("@/app/auth/actions", () => ({
   logout: vi.fn(),
 }));
@@ -27,11 +29,11 @@ vi.mock("lucide-react", () => ({
 }));
 
 describe("AuthButton", () => {
-  it('shows "Log In" link to /auth when no email', () => {
+  it('shows "Log In" link that returns to the current page when no email', () => {
     render(<AuthButton userEmail={null} />);
     const link = screen.getByRole("link", { name: /log in/i });
     expect(link).toBeInTheDocument();
-    expect(link).toHaveAttribute("href", "/auth");
+    expect(link).toHaveAttribute("href", "/auth?next=%2Fnfl%2Fkickers");
   });
 
   it('does not show "Log In" when logged in', () => {

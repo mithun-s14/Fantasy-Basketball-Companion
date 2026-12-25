@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { safeNext } from "@/lib/safe-next";
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -30,7 +31,7 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
 
   // Protect /roster, /matchup and live drafts (/draft itself is public rankings)
   if (
@@ -39,16 +40,14 @@ export async function middleware(request: NextRequest) {
   ) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = "/auth";
-    redirectUrl.searchParams.set("next", pathname);
+    redirectUrl.search = "";
+    redirectUrl.searchParams.set("next", pathname + search);
     return NextResponse.redirect(redirectUrl);
   }
 
   // Redirect logged-in users away from /auth
   if (pathname === "/auth" && user) {
-    const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = "/roster";
-    redirectUrl.searchParams.delete("next");
-    return NextResponse.redirect(redirectUrl);
+    return NextResponse.redirect(new URL(safeNext(request.nextUrl.searchParams.get("next")), request.url));
   }
 
   return supabaseResponse;

@@ -14,6 +14,7 @@ const INPUT =
 const LABEL = "text-[11px] text-[var(--text-3)]";
 const BTN_PRIMARY =
   "flex h-8 w-full items-center justify-center rounded-md bg-[var(--accent)] px-3 text-[13px] font-medium text-white transition hover:brightness-110 disabled:opacity-60";
+
 function Field({
   id,
   label,
@@ -52,10 +53,17 @@ function Divider() {
   );
 }
 
-function GoogleButton() {
+/** /auth, keeping the page to return to when switching between tabs. */
+function authHref(next: string, signup = false) {
+  const params = new URLSearchParams({ ...(signup && { tab: "signup" }), ...(next && { next }) });
+  return params.size ? `/auth?${params}` : "/auth";
+}
+
+function GoogleButton({ next }: { next: string }) {
   const [googleState, googleFormAction, isGooglePending] = useActionState(signInWithGoogle, null);
   return (
     <form action={googleFormAction} className="flex flex-col gap-2">
+      <input type="hidden" name="next" value={next} />
       {googleState?.error && <ErrorBanner message={googleState.error} />}
       <button type="submit" className={"flex h-10 w-full items-center justify-center gap-2 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-[13px] font-medium text-[var(--text)] transition hover:bg-[var(--surface-hover)] disabled:opacity-60"} disabled={isGooglePending}>
         <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true">
@@ -83,7 +91,7 @@ function GoogleButton() {
 }
 
 /** Sign in / Create account, as the spec's segmented control. */
-function Tabs({ isSignup }: { isSignup: boolean }) {
+function Tabs({ isSignup, next }: { isSignup: boolean; next: string }) {
   const tab = (label: string, href: string, on: boolean) => (
     <Link
       href={href}
@@ -97,16 +105,16 @@ function Tabs({ isSignup }: { isSignup: boolean }) {
   );
   return (
     <div className="mb-4 flex overflow-hidden rounded-md border border-[var(--border-strong)]">
-      {tab("Sign in", "/auth", !isSignup)}
+      {tab("Sign in", authHref(next), !isSignup)}
       <span className="w-px bg-[var(--border)]" />
-      {tab("Create account", "/auth?tab=signup", isSignup)}
+      {tab("Create account", authHref(next, true), isSignup)}
     </div>
   );
 }
 
 /* ── forms ──────────────────────────────────────────────────────────────── */
 
-function LoginForm() {
+function LoginForm({ next }: { next: string }) {
   const [state, formAction, isPending] = useActionState(login, null);
 
   return (
@@ -115,11 +123,12 @@ function LoginForm() {
       <p className="mb-4 mt-0.5 text-[13px] text-[var(--text-3)]">
         Sign in to track your roster and matchups.
       </p>
-      <GoogleButton />
+      <GoogleButton next={next} />
       <div className="my-4">
         <Divider />
       </div>
       <form action={formAction} className="flex flex-col gap-3">
+        <input type="hidden" name="next" value={next} />
         <Field
           id="login-email"
           label="Email"
@@ -145,7 +154,7 @@ function LoginForm() {
       </form>
       <p className="mt-4 text-center text-[12px] text-[var(--text-3)]">
         New user?{" "}
-        <Link href="/auth?tab=signup" className="font-medium text-[var(--accent)] hover:underline">
+        <Link href={authHref(next, true)} className="font-medium text-[var(--accent)] hover:underline">
           Create an account
         </Link>
       </p>
@@ -153,7 +162,7 @@ function LoginForm() {
   );
 }
 
-function SignupForm() {
+function SignupForm({ next }: { next: string }) {
   const [state, formAction, isPending] = useActionState(signup, null);
 
   return (
@@ -162,11 +171,12 @@ function SignupForm() {
       <p className="mb-4 mt-0.5 text-[13px] text-[var(--text-3)]">
         Free, and takes about a minute.
       </p>
-      <GoogleButton />
+      <GoogleButton next={next} />
       <div className="my-4">
         <Divider />
       </div>
       <form action={formAction} className="flex flex-col gap-3">
+        <input type="hidden" name="next" value={next} />
         <Field
           id="signup-email"
           label="Email"
@@ -201,7 +211,7 @@ function SignupForm() {
       </form>
       <p className="mt-4 text-center text-[12px] text-[var(--text-3)]">
         Already have an account?{" "}
-        <Link href="/auth" className="font-medium text-[var(--accent)] hover:underline">
+        <Link href={authHref(next)} className="font-medium text-[var(--accent)] hover:underline">
           Sign in
         </Link>
       </p>
@@ -212,10 +222,11 @@ function SignupForm() {
 function AuthContent() {
   const searchParams = useSearchParams();
   const isSignup = searchParams.get("tab") === "signup";
+  const next = searchParams.get("next") ?? "";
   return (
     <>
-      <Tabs isSignup={isSignup} />
-      {isSignup ? <SignupForm /> : <LoginForm />}
+      <Tabs isSignup={isSignup} next={next} />
+      {isSignup ? <SignupForm next={next} /> : <LoginForm next={next} />}
     </>
   );
 }
