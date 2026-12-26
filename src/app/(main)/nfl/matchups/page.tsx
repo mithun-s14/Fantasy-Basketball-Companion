@@ -71,7 +71,7 @@ export default async function MatchupsPage({
             </a>
             {scrapedAt && ` · updated ${new Date(scrapedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`}
           </div>
-          <div className="overflow-x-auto">
+          <div className="table-scroll">
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">

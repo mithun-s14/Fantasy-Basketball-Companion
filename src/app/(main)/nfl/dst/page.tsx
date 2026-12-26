@@ -93,9 +93,9 @@ export default async function DstPage({ searchParams }: { searchParams: Promise<
             </nav>
 
             {/* The table scrolls sideways inside its card; the page itself never does. */}
-            <div className="max-h-[75vh] overflow-auto">
+            <div className="table-scroll">
               <table className="w-full border-collapse text-sm">
-                <thead className="sticky top-0 z-20 bg-card">
+                <thead>
                   <tr className="text-[11px] uppercase tracking-wider text-muted-foreground">
                     <th className="sticky left-0 z-30 bg-card" />
                     {groups.map((g) => (

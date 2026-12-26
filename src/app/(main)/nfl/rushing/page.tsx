@@ -58,7 +58,7 @@ export default async function RushingPage({
           <div className="border-b border-border px-4 py-3">
             <SearchInput />
           </div>
-          <div className="overflow-x-auto">
+          <div className="table-scroll">
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">

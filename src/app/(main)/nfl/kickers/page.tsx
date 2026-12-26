@@ -100,7 +100,7 @@ export default async function KickersPage({
           <div className="border-b border-border px-4 py-3 text-xs text-muted-foreground">
             Week {week} · Implied = Vegas team total · FG and red zone TD rates ({BASES[basis].toLowerCase()}); low red zone TD% means more drives end in FGs
           </div>
-          <div className="overflow-x-auto">
+          <div className="table-scroll">
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">

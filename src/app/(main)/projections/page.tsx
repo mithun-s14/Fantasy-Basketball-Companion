@@ -129,9 +129,9 @@ export default function ProjectionsPage() {
           <div className="border-b border-border px-4 py-3 text-xs text-muted-foreground">
             {visible.length} of {rows.length} players
           </div>
-          <div className="max-h-[70vh] overflow-auto">
+          <div className="table-scroll">
             <Table>
-              <TableHeader className="sticky top-0 z-10 bg-card">
+              <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="w-12 pl-5 text-xs uppercase tracking-wider">#</TableHead>
                   <SortHeader k="player" label="Player" />

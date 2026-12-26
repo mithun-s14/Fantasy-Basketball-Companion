@@ -189,9 +189,9 @@ export function DraftRankingsClient({ pool, initialSettings, signedIn, activeDra
           {pool.statSeason} per-game stats · ADP from ESPN {pool.draftSeason} · RB = RotoBaller 9-cat projected rank · Value is over replacement, discounted
           for games missed · {visible.length} of {ranked.length} players
         </div>
-        <div className="max-h-[70vh] overflow-auto">
+        <div className="table-scroll">
           <Table>
-            <TableHeader className="sticky top-0 z-10 bg-card">
+            <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead className="w-12 pl-5 text-xs uppercase tracking-wider">#</TableHead>
                 <TableHead className="text-xs uppercase tracking-wider">Player</TableHead>
