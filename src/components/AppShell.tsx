@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  ArrowLeftRight,
   LayoutDashboard,
   CalendarDays,
   TrendingUp,
@@ -55,6 +56,7 @@ const NBA_SECTIONS: Section[] = [
       { label: "Schedule analyzer", short: "Schedule", path: "/analyzer", Icon: CalendarDays },
       { label: "Pre-Season Projections", short: "Projections", path: "/projections", Icon: TrendingUp },
       { label: "Matchup", short: "Matchup", path: "/matchup", Icon: Swords, gated: true },
+      { label: "Trade analyzer", short: "Trade", path: "/trade", Icon: ArrowLeftRight },
     ],
   },
   {
@@ -85,7 +87,7 @@ const NFL_SECTIONS: Section[] = [
 ];
 
 const SPORTS = {
-  nba: { label: "NBA", home: "/", sections: NBA_SECTIONS, tabs: ["/", "/analyzer", "/matchup", "/draft", "/roster", "/chat"] },
+  nba: { label: "NBA", home: "/", sections: NBA_SECTIONS, tabs: ["/", "/analyzer", "/matchup", "/trade", "/draft", "/roster", "/chat"] },
   nfl: { label: "NFL", home: "/nfl/kickers", sections: NFL_SECTIONS, tabs: ["/nfl/kickers", "/nfl/dst", "/nfl/coverage", "/nfl/receivers", "/nfl/rushing", "/nfl/matchups", "/nfl/mcp"] },
 };
 
@@ -97,6 +99,7 @@ const TITLES: Record<string, [string, string]> = {
   "/analyzer": ["Schedule analyzer", "Games per NBA team in a date range"],
   "/projections": ["Pre-Season Projections", "2026–27 projected season averages · all players"],
   "/matchup": ["Matchup", "Category projections for this week"],
+  "/trade": ["Trade analyzer", "Category gains and losses for players sent vs received"],
   "/draft": ["Draft assistant", "Rankings tuned to your league settings and punts"],
   "/roster": ["My roster", "Your players, games and category value"],
   "/chat": ["AI coach", "Trades, waivers and lineup calls"],
