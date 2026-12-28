@@ -39,7 +39,9 @@ export function computeMatchup(
   opponentRoster: RosterPlayer[],
   stats: PlayerStats[],
   gameCounts: Record<string, number>,
-  statType: "season" | "last10"
+  statType: "season" | "last10",
+  /** Games in the range the player sits out injured. */
+  missedGames: (player: RosterPlayer) => number = () => 0
 ): MatchupResult {
   // Index stats by normalized name + stat_type
   const statsMap = new Map<string, PlayerStats>();
@@ -54,7 +56,7 @@ export function computeMatchup(
   }
 
   function games(player: RosterPlayer): number {
-    return gameCounts[player.nba_team] ?? 0;
+    return Math.max(0, (gameCounts[player.nba_team] ?? 0) - missedGames(player));
   }
 
   function sumCounting(

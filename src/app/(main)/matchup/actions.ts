@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { NBA_TEAMS, PLAYER_NAME_REGEX } from "@/nba/constants";
+import { playerKey } from "@/nba/injuries";
 import { getActivePlayers } from "@/nba/nba-players";
 import { playersToAdd } from "@/nba/roster-scan";
 
@@ -195,5 +196,60 @@ export async function removeOpponentPlayer(
     .eq("user_id", user.id);
 
   if (error) return { error: "Failed to remove player. Please try again." };
+  return { success: true };
+}
+
+const injurySchema = z
+  .object({
+    player_name: z.string().regex(PLAYER_NAME_REGEX, "Invalid player."),
+    injury: z.string().trim().min(1, "Describe the injury.").max(80, "Keep the injury under 80 characters."),
+    out_from: z.string().date("Enter the date the player went out."),
+    returns_on: z.string().date("Enter a valid return date.").nullable(),
+  })
+  .refine((i) => i.returns_on === null || i.returns_on > i.out_from, {
+    message: "The return date must be after the date the player went out.",
+  });
+
+/** Records a player's injury, replacing any earlier one. */
+export async function saveInjury(formData: FormData): Promise<{ error: string } | { success: true }> {
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "You must be signed in." };
+
+  const parsed = injurySchema.safeParse({
+    ...Object.fromEntries(formData),
+    returns_on: formData.get("returns_on") || null,
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+  const { error } = await supabase
+    .from("nba_injuries")
+    .upsert({ ...parsed.data, user_id: user.id, player_name: playerKey(parsed.data.player_name) });
+  if (error) {
+    console.error("[saveInjury] upsert error:", error);
+    return { error: "Failed to save the injury. Please try again." };
+  }
+  return { success: true };
+}
+
+export async function clearInjury(playerName: string): Promise<{ error: string } | { success: true }> {
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "You must be signed in." };
+  if (typeof playerName !== "string") return { error: "Invalid player." };
+
+  const { error } = await supabase
+    .from("nba_injuries")
+    .delete()
+    .eq("user_id", user.id)
+    .eq("player_name", playerKey(playerName));
+  if (error) {
+    console.error("[clearInjury] delete error:", error);
+    return { error: "Failed to clear the injury. Please try again." };
+  }
   return { success: true };
 }

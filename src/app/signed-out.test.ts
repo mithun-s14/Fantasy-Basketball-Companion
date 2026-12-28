@@ -48,6 +48,8 @@ const matchupCalls: Calls<typeof matchup> = {
   addOpponentPlayer: () => matchup.addOpponentPlayer(null, player),
   addOpponentPlayers: () => matchup.addOpponentPlayers(ID, ["Nikola Jokić"]),
   removeOpponentPlayer: () => matchup.removeOpponentPlayer(null, player),
+  saveInjury: () => matchup.saveInjury(player),
+  clearInjury: () => matchup.clearInjury("Nikola Jokić"),
 };
 const draftCalls: Calls<typeof draft> = {
   saveLeagueProfile: () => draft.saveLeagueProfile(DEFAULT_SETTINGS),

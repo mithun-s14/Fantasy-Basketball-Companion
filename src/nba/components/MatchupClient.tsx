@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useActionState, useRef, useMemo, useId } from "react";
 import { useRouter } from "next/navigation";
-import { format, startOfWeek, endOfWeek } from "date-fns";
+import { format, parseISO, startOfWeek, endOfWeek } from "date-fns";
 import { Trash2, AlertTriangle } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -16,17 +16,19 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { DateRangeSelector } from "@/nba/components/DateRangeSelector";
+import { InjuryEditor } from "@/nba/components/InjuryEditor";
 import { OpponentPicker } from "@/nba/components/OpponentPicker";
 import { RosterScan } from "@/nba/components/RosterScan";
 import { MatchupProjectionTable } from "@/nba/components/MatchupProjectionTable";
 import { computeMatchup } from "@/nba/matchup";
+import { countMissedGames, playerKey, type Injury } from "@/nba/injuries";
 import { NBA_TEAMS } from "@/nba/constants";
 import {
   addOpponentPlayer,
   addOpponentPlayers,
   removeOpponentPlayer,
 } from "@/app/(main)/matchup/actions";
-import type { Opponent, RosterPlayer, OpponentPlayer, PlayerStats } from "@/nba/types";
+import type { Game, Opponent, RosterPlayer, OpponentPlayer, PlayerStats } from "@/nba/types";
 import type { MatchupResult } from "@/nba/matchup";
 
 // --------------------------------------------------------------------------
@@ -262,12 +264,18 @@ function RosterColumn({
   title,
   players,
   missingNames,
+  injuries,
+  gameCounts,
+  missedGames,
   opponentId,
   onRemove,
 }: {
   title: string;
   players: (RosterPlayer | OpponentPlayer)[];
   missingNames: Set<string>;
+  injuries: Map<string, Injury>;
+  gameCounts: Record<string, number>;
+  missedGames: (player: RosterPlayer) => number;
   /** Set for an opponent's roster, which is edited here. */
   opponentId?: string;
   onRemove?: (id: string) => void;
@@ -293,23 +301,37 @@ function RosterColumn({
         <p className="text-sm text-muted-foreground py-4">No players yet.</p>
       ) : (
         <div className="divide-y divide-border border border-border rounded-2xl overflow-hidden">
-          {players.map((player) => (
+          {players.map((player) => {
+            const injury = injuries.get(playerKey(player.player_name));
+            const missed = missedGames(player);
+            return (
             <div key={player.id} className="flex items-center justify-between px-4 py-3 bg-card hover:bg-accent/50 transition-colors">
               <div className="flex items-center gap-2 min-w-0">
                 <div>
                   <p className="text-sm font-medium text-foreground truncate">{player.player_name}</p>
                   <p className="text-xs text-muted-foreground">{player.nba_team}</p>
+                  {injury && (
+                    <p className={`text-xs break-words ${missed > 0 ? "text-[var(--amber)]" : "text-muted-foreground"}`}>
+                      {injury.injury}, out {format(parseISO(injury.out_from), "MMM d")}
+                      {injury.returns_on ? `, back ${format(parseISO(injury.returns_on), "MMM d")}` : ", no return date"}
+                      {missed > 0 && ` · misses ${missed} of ${gameCounts[player.nba_team]} games`}
+                    </p>
+                  )}
                 </div>
                 {missingNames.has(player.player_name) && (
                   // I3: added role="img" for proper ARIA semantics
                   <AlertTriangle role="img" aria-label="No stats available" className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                 )}
               </div>
-              {onRemove && (
-                <RemoveOpponentButton playerId={player.id} onSuccess={() => onRemove(player.id)} />
-              )}
+              <div className="flex shrink-0 items-center">
+                <InjuryEditor playerName={player.player_name} injury={injury} />
+                {onRemove && (
+                  <RemoveOpponentButton playerId={player.id} onSuccess={() => onRemove(player.id)} />
+                )}
+              </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
@@ -324,6 +346,7 @@ interface Props {
   opponents: Opponent[];
   selectedOpponent: Opponent | null;
   opponentPlayers: OpponentPlayer[];
+  injuries: Injury[];
   allStats: PlayerStats[];
 }
 
@@ -332,6 +355,7 @@ export function MatchupClient({
   opponents,
   selectedOpponent,
   opponentPlayers,
+  injuries,
   allStats,
 }: Props) {
   const router = useRouter();
@@ -339,6 +363,7 @@ export function MatchupClient({
   const [startDate, setStartDate] = useState<Date | undefined>(() => startOfWeek(new Date(), { weekStartsOn: 1 }));
   const [endDate, setEndDate] = useState<Date | undefined>(() => endOfWeek(new Date(), { weekStartsOn: 1 }));
   const [gameCounts, setGameCounts] = useState<Record<string, number>>({});
+  const [games, setGames] = useState<Game[]>([]);
   const [isLoadingGames, setIsLoadingGames] = useState(false);
   const [gameError, setGameError] = useState<string | null>(null);
   const [oppPlayers, setOppPlayers] = useState<OpponentPlayer[]>(opponentPlayers);
@@ -348,7 +373,7 @@ export function MatchupClient({
 
   // I5: fetch game counts — only clear loading on success or real error, not AbortError
   useEffect(() => {
-    if (!startDate || !endDate) { setGameCounts({}); return; }
+    if (!startDate || !endDate) { setGameCounts({}); setGames([]); return; }
     const controller = new AbortController();
     setIsLoadingGames(true);
     setGameError(null);
@@ -361,6 +386,7 @@ export function MatchupClient({
       })
       .then((data) => {
         setGameCounts(data.gameCounts ?? {});
+        setGames(data.games ?? []);
         setIsLoadingGames(false);
       })
       .catch((err) => {
@@ -375,9 +401,15 @@ export function MatchupClient({
   // Compute projection (season averages only; the scraper doesn't collect last-10)
   const effectiveStatType = "season";
 
+  const injuryByPlayer = useMemo(() => new Map(injuries.map((i) => [i.player_name, i])), [injuries]);
+  function missedGames(player: RosterPlayer): number {
+    const injury = injuryByPlayer.get(playerKey(player.player_name));
+    return injury ? countMissedGames(injury, player.nba_team, games) : 0;
+  }
+
   const result: MatchupResult | null =
     userPlayers.length > 0 && oppPlayers.length > 0 && !isLoadingGames
-      ? computeMatchup(userPlayers, oppPlayers, allStats, gameCounts, effectiveStatType)
+      ? computeMatchup(userPlayers, oppPlayers, allStats, gameCounts, effectiveStatType, missedGames)
       : null;
 
   // M1: memoize derived Sets to avoid recomputation on every render
@@ -408,7 +440,7 @@ export function MatchupClient({
 
           <PageHeader
             title="Matchup Estimator"
-            description="Compare your roster against your opponent's across 9 H2H categories."
+            description="Compare your roster against your opponent's across 9 H2H categories. Games a player misses through injury don't count."
           />
 
           {/* Controls */}
@@ -445,6 +477,9 @@ export function MatchupClient({
               title="Your Roster"
               players={userPlayers}
               missingNames={missingUserNames}
+              injuries={injuryByPlayer}
+              gameCounts={gameCounts}
+              missedGames={missedGames}
             />
             {/* Keyed so a half-finished form or scan never carries over to another opponent */}
             <div key={selectedOpponent?.id} className="flex flex-col gap-4">
@@ -454,6 +489,9 @@ export function MatchupClient({
                   title={selectedOpponent.name}
                   players={oppPlayers}
                   missingNames={missingOppNames}
+                  injuries={injuryByPlayer}
+                  gameCounts={gameCounts}
+                  missedGames={missedGames}
                   opponentId={selectedOpponent.id}
                   onRemove={(id) => {
                     setOppPlayers((prev) => prev.filter((p) => p.id !== id));
