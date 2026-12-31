@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { clearInjury, saveInjury } from "@/app/(main)/matchup/actions";
 import type { Injury } from "@/nba/injuries";
 
@@ -15,6 +16,7 @@ import type { Injury } from "@/nba/injuries";
 export function InjuryEditor({ playerName, injury }: { playerName: string; injury?: Injury }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [tipOpen, setTipOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,17 +40,31 @@ export function InjuryEditor({ playerName, injury }: { playerName: string; injur
 
   return (
     <Popover open={open} onOpenChange={(next) => { setOpen(next); setError(null); }}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={`${injury ? "Edit" : "Add"} injury for ${playerName}`}
-          className={injury ? "text-[var(--amber)]" : "text-muted-foreground"}
-        >
-          <Bandage className="w-4 h-4" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="end" aria-label={`Injury for ${playerName}`}>
+      <TooltipProvider delayDuration={200} disableHoverableContent>
+        <Tooltip open={tipOpen && !open} onOpenChange={setTipOpen}>
+          <TooltipTrigger asChild>
+            <PopoverTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={`${injury ? "Edit" : "Add"} injury for ${playerName}`}
+                className={injury ? "text-[var(--amber)]" : "text-muted-foreground"}
+              >
+                <Bandage className="w-4 h-4" />
+              </Button>
+            </PopoverTrigger>
+          </TooltipTrigger>
+          <TooltipContent className="max-w-56 text-pretty">
+            {injury ? "Edit or clear this injury." : "Add an injury."} Games the player misses don&apos;t count in the projection.
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+      <PopoverContent
+        align="end"
+        aria-label={`Injury for ${playerName}`}
+        // Focus returns to the button on close, which would reopen the tooltip
+        onCloseAutoFocus={() => queueMicrotask(() => setTipOpen(false))}
+      >
         <form
           className="space-y-3"
           onSubmit={(e) => {
